@@ -6,6 +6,7 @@ export interface GardenAudioApi {
   playBloomChime: (index?: number) => void;
   playSparkle: () => void;
   playPaperOpen: () => void;
+  playRibbonSwish: () => void;
   playSoftTransition: () => void;
 }
 
@@ -257,6 +258,32 @@ export function useAudio(): GardenAudioApi {
     src.start(now);
   }, [enabled]);
 
+  const playRibbonSwish = useCallback(() => {
+    if (!enabled) return;
+    const ctx = ctxRef.current;
+    const master = masterGainRef.current;
+    if (!ctx || !master) return;
+    const now = ctx.currentTime;
+    const len = Math.floor(ctx.sampleRate * 0.28);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const t = i / len;
+      data[i] = (Math.random() * 2 - 1) * Math.sin(t * Math.PI) * 0.18;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.setValueAtTime(1800, now);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.14, now);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(master);
+    src.start(now);
+  }, [enabled]);
+
   const playSoftTransition = useCallback(() => {
     if (!enabled) return;
     const ctx = ctxRef.current;
@@ -283,6 +310,7 @@ export function useAudio(): GardenAudioApi {
     playBloomChime,
     playSparkle,
     playPaperOpen,
+    playRibbonSwish,
     playSoftTransition,
   };
 }

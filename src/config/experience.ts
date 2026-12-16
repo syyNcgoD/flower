@@ -2,11 +2,26 @@ export type ChapterId = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 export type AtmosphereMode = 'day' | 'evening';
 
-export type FlowerSpecies = 'tulip' | 'peony' | 'daisy' | 'lavender' | 'eucalyptus';
+export type FlowerSpecies =
+  | 'rose'
+  | 'tulip'
+  | 'peony'
+  | 'daisy'
+  | 'lavender'
+  | 'eucalyptus'
+  | 'gypsophila';
+
+export type PostcardStyleId = 'editorial' | 'bouquet' | 'night';
+
+export interface PostcardStyleMeta {
+  id: PostcardStyleId;
+  titleFa: string;
+  subtitleFa: string;
+}
 
 export interface BloomWish {
   id: string;
-  species: Exclude<FlowerSpecies, 'eucalyptus'>;
+  species: Exclude<FlowerSpecies, 'eucalyptus' | 'gypsophila'>;
   message: string;
   color: string;
   accentColor: string;
@@ -26,25 +41,26 @@ export const PALETTE = {
   ivory: '#FFF9F1',
   ivoryDeep: '#F5ECE0',
   dustyRose: '#E8B7C5',
-  dustyRoseDeep: '#D193A6',
+  dustyRoseDeep: '#C97B93',
+  apricotBlush: '#E8A89A',
   blushWhite: '#FAF0F3',
   softLavender: '#C8BCE8',
-  lavenderDeep: '#9888C7',
+  lavenderDeep: '#8E7CC3',
   sageGreen: '#A8B9A0',
-  eucalyptus: '#8FA58A',
+  eucalyptus: '#849C80',
   champagneGold: '#D9C49A',
-  champagneBright: '#ECDAB6',
+  champagneBright: '#F0DEC0',
   botanicalGreen: '#34483C',
-  botanicalDark: '#233329',
-  stemGreen: '#5D765F',
+  botanicalDark: '#203026',
+  stemGreen: '#557057',
   sunWarm: '#FFF2DC',
   goldenHourSky: '#F4DFC4',
   goldenHourHorizon: '#E7C6A5',
-  eveningSky: '#1B252E',
-  eveningMid: '#283640',
-  eveningGlow: '#E6CF9E',
+  eveningSky: '#141D26',
+  eveningMid: '#21303E',
+  eveningGlow: '#EAD3A2',
   paperCream: '#FBF5EA',
-  waxSeal: '#CFAF7A',
+  waxSeal: '#C8A36B',
 } as const;
 
 export const EXPERIENCE_CONFIG = {
@@ -62,9 +78,9 @@ export const EXPERIENCE_CONFIG = {
     { id: 1, code: '02', titleFa: 'باغ مخفی', titleEn: 'The Secret Garden' },
     { id: 2, code: '03', titleFa: 'شکفتن', titleEn: 'Make Something Bloom' },
     { id: 3, code: '04', titleFa: 'دسته‌گل', titleEn: 'A Bouquet for Atena' },
-    { id: 4, code: '05', titleFa: 'پروانه', titleEn: 'Butterfly Surprise' },
+    { id: 4, code: '05', titleFa: 'نام گل‌ها', titleEn: 'Floral Name Sculpture' },
     { id: 5, code: '06', titleFa: 'نامه', titleEn: 'A Letter in the Garden' },
-    { id: 6, code: '07', titleFa: 'پایان طلایی', titleEn: 'A Beautiful Ending' },
+    { id: 6, code: '07', titleFa: 'غروب و ستاره‌ها', titleEn: 'A Beautiful Ending' },
   ] as ChapterMeta[],
 
   chapter1: {
@@ -89,30 +105,30 @@ export const EXPERIENCE_CONFIG = {
         id: 'bloom-1',
         species: 'tulip',
         message: 'آرامش',
-        color: '#FBF4EE',
-        accentColor: '#E8B7C5',
-        position: [-2.15, -0.32, 0.35],
-        scale: 1.08,
+        color: '#FFF9F3',
+        accentColor: '#E5A9BA',
+        position: [-1.88, -0.36, 0.24],
+        scale: 1.06,
         rotationY: 0.25,
       },
       {
         id: 'bloom-2',
-        species: 'peony',
+        species: 'rose',
         message: 'لبخند',
-        color: '#F2C9D5',
-        accentColor: '#DB9CAF',
-        position: [-1.05, -0.22, -0.3],
-        scale: 1.15,
+        color: '#F3C0CF',
+        accentColor: '#CC7892',
+        position: [-0.94, -0.18, -0.18],
+        scale: 1.14,
         rotationY: -0.18,
       },
       {
         id: 'bloom-3',
         species: 'daisy',
         message: 'اتفاق‌های خوب',
-        color: '#FFFDF8',
-        accentColor: '#DFB658',
-        position: [0.0, -0.28, 0.45],
-        scale: 1.05,
+        color: '#FFFDF9',
+        accentColor: '#DEAA43',
+        position: [0.0, -0.32, 0.36],
+        scale: 1.06,
         rotationY: 0.1,
       },
       {
@@ -120,19 +136,19 @@ export const EXPERIENCE_CONFIG = {
         species: 'lavender',
         message: 'روزهای روشن',
         color: '#C8BCE8',
-        accentColor: '#9888C7',
-        position: [1.08, -0.24, -0.22],
-        scale: 1.12,
+        accentColor: '#8B79C4',
+        position: [0.94, -0.18, -0.18],
+        scale: 1.14,
         rotationY: -0.32,
       },
       {
         id: 'bloom-5',
         species: 'peony',
         message: 'حال خوب',
-        color: '#F7DCE3',
-        accentColor: '#E5B2C1',
-        position: [2.15, -0.32, 0.3],
-        scale: 1.08,
+        color: '#F6CEDB',
+        accentColor: '#D3859E',
+        position: [1.88, -0.36, 0.24],
+        scale: 1.1,
         rotationY: 0.22,
       },
     ] as BloomWish[],
@@ -142,13 +158,13 @@ export const EXPERIENCE_CONFIG = {
     tagText: 'برای آتنا',
     line1: 'این گل‌ها برای تو، آتنا.',
     line2: 'چون بعضی وقت‌ها برای گل دادن، هیچ مناسبت خاصی لازم نیست.',
-    dragHint: 'برای چرخاندن دسته‌گل بکشید',
+    dragHint: 'دسته‌گل را لمس کنید و بچرخانید',
     nextCta: 'ادامه',
   },
 
   chapter5: {
     particleName: 'ATENA',
-    tapHint: 'روی پروانه بزن',
+    tapHint: 'لمس گلبرگ‌ها',
     line1: 'یه آرزوی خوب برای امروزت...',
     line2: 'امیدوارم اتفاق‌های قشنگ، درست وقتی که انتظارشون رو نداری، سر راهت قرار بگیرن.',
     nextCta: 'یه چیز دیگه هم هست',
@@ -176,11 +192,31 @@ export const EXPERIENCE_CONFIG = {
     replayCta: 'دوباره ببین',
     souvenirCta: 'یه یادگاری از باغ',
     postcardLine: 'برای آتنا، به امید روزهای قشنگ.',
+    postcardModalTitle: 'یک یادگاری از باغ آتنا',
+    postcardDownloadBtn: 'دریافت تصویر با کیفیت بالا',
+    postcardStyles: [
+      {
+        id: 'editorial',
+        titleFa: 'بوتانیکال کلاسیک',
+        subtitleFa: 'کاغذ کتانی روشن و شاخه‌های گل',
+      },
+      {
+        id: 'bouquet',
+        titleFa: 'دسته‌گل آتنا',
+        subtitleFa: 'رز، پیونی، اسطوخودوس و روبان ابریشمی',
+      },
+      {
+        id: 'night',
+        titleFa: 'باغ شبانه و ستاره‌ها',
+        subtitleFa: 'آسمان گرگ‌ومیش، هلال ماه و شب‌تاب‌ها',
+      },
+    ] as PostcardStyleMeta[],
   },
 
   easterEggs: {
     ladybug: 'امروز یه دلیل کوچیک برای لبخند پیدا کن.',
     hiddenFlower: 'گاهی قشنگ‌ترین اتفاق‌ها، ساده‌ترین‌ها هستن.',
+    gardenSign: 'ATENA’S GARDEN',
     dayLabel: 'حالت روز روشن',
     eveningLabel: 'حالت شب رویایی',
   },

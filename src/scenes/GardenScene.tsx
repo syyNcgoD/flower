@@ -12,6 +12,7 @@ interface GardenSceneProps {
   grassCount: number;
   onLadybugFound: () => void;
   onHiddenFlowerFound: (worldPos: THREE.Vector3) => void;
+  onAmbientFlowerTap?: (worldPos: THREE.Vector3, color: string) => void;
   ladybugFound: boolean;
   hiddenFlowerFound: boolean;
   reducedMotion: boolean;
@@ -27,35 +28,35 @@ interface GardenFlowerItem {
   accentColor?: string;
   rotationY: number;
   windPhase: number;
+  windStrength?: number;
   tiltX?: number;
 }
 
 const GARDEN_FLOWERS: GardenFlowerItem[] = [
-  { species: 'tulip', position: [-2.45, -0.94, 0.75], scale: 1.08, stemHeight: 1.24, stemBend: [-0.09, 0.05], color: '#FFFBF5', accentColor: '#E8B7C5', rotationY: 0.4, windPhase: 0.2, tiltX: 0.28 },
-  { species: 'tulip', position: [-1.92, -0.96, 1.15], scale: 0.96, stemHeight: 1.08, stemBend: [0.06, -0.03], color: '#F3C7D5', accentColor: '#D68FA7', rotationY: 1.1, windPhase: 0.9, tiltX: 0.34 },
-  { species: 'peony', position: [-1.28, -0.92, 0.22], scale: 1.26, stemHeight: 1.28, stemBend: [0.07, 0.04], color: '#F2C1D0', accentColor: '#D58CA4', rotationY: 0.7, windPhase: 1.4, tiltX: 0.36 },
-  { species: 'daisy', position: [-0.62, -0.96, 1.22], scale: 0.96, stemHeight: 0.95, stemBend: [-0.04, 0.06], rotationY: 0.2, windPhase: 2.1, tiltX: 0.42 },
-  { species: 'lavender', position: [-0.14, -0.94, -0.62], scale: 1.15, stemHeight: 1.46, stemBend: [0.08, -0.05], rotationY: 1.8, windPhase: 2.8 },
-  { species: 'lavender', position: [0.22, -0.96, -0.92], scale: 1.08, stemHeight: 1.38, stemBend: [-0.07, 0.03], rotationY: 0.5, windPhase: 3.1 },
-  { species: 'tulip', position: [0.75, -0.94, 0.52], scale: 1.14, stemHeight: 1.28, stemBend: [-0.06, 0.04], color: '#FFFDF9', accentColor: '#F0D0DA', rotationY: -0.6, windPhase: 3.6, tiltX: 0.3 },
-  { species: 'peony', position: [1.52, -0.92, 0.14], scale: 1.24, stemHeight: 1.26, stemBend: [0.09, -0.03], color: '#F6D3DE', accentColor: '#DC97AE', rotationY: 1.9, windPhase: 4.1, tiltX: 0.34 },
-  { species: 'daisy', position: [2.15, -0.96, 0.98], scale: 0.96, stemHeight: 1.02, stemBend: [0.05, 0.05], rotationY: 0.9, windPhase: 4.5, tiltX: 0.42 },
-  { species: 'tulip', position: [2.52, -0.94, 0.32], scale: 1.04, stemHeight: 1.2, stemBend: [-0.08, -0.04], color: '#F1C2D0', accentColor: '#D48DA3', rotationY: 2.4, windPhase: 5.0, tiltX: 0.3 },
+  // Foreground rich botanical variety
+  { species: 'tulip', position: [-2.48, -0.94, 0.72], scale: 1.08, stemHeight: 1.24, stemBend: [-0.09, 0.05], color: '#FFFBF5', accentColor: '#E5A6B8', rotationY: 0.4, windPhase: 0.2, windStrength: 0.9, tiltX: 0.28 },
+  { species: 'rose', position: [-1.85, -0.95, 1.08], scale: 1.08, stemHeight: 1.06, stemBend: [0.06, -0.03], color: '#F2BFD0', accentColor: '#C8728E', rotationY: 1.1, windPhase: 0.9, windStrength: 0.75, tiltX: 0.36 },
+  { species: 'peony', position: [-1.18, -0.92, 0.2], scale: 1.22, stemHeight: 1.26, stemBend: [0.07, 0.04], color: '#F4C3D2', accentColor: '#D17F9B', rotationY: 0.7, windPhase: 1.4, windStrength: 0.85, tiltX: 0.36 },
+  { species: 'daisy', position: [-0.58, -0.96, 1.24], scale: 0.96, stemHeight: 0.94, stemBend: [-0.04, 0.06], rotationY: 0.2, windPhase: 2.1, windStrength: 1.1, tiltX: 0.42 },
+  { species: 'gypsophila', position: [-0.22, -0.95, 0.55], scale: 0.96, stemHeight: 1.12, stemBend: [0.04, 0.03], rotationY: 0.9, windPhase: 2.5, windStrength: 1.25 },
+  { species: 'lavender', position: [-0.14, -0.94, -0.62], scale: 1.15, stemHeight: 1.48, stemBend: [0.08, -0.05], rotationY: 1.8, windPhase: 2.8, windStrength: 1.2 },
+  { species: 'lavender', position: [0.24, -0.96, -0.92], scale: 1.08, stemHeight: 1.38, stemBend: [-0.07, 0.03], rotationY: 0.5, windPhase: 3.1, windStrength: 1.15 },
+  { species: 'tulip', position: [0.76, -0.94, 0.52], scale: 1.12, stemHeight: 1.26, stemBend: [-0.06, 0.04], color: '#FFFDF9', accentColor: '#EFC9D5', rotationY: -0.6, windPhase: 3.6, windStrength: 0.85, tiltX: 0.3 },
+  { species: 'rose', position: [1.48, -0.92, 0.14], scale: 1.2, stemHeight: 1.24, stemBend: [0.09, -0.03], color: '#F6CEDB', accentColor: '#CF7D98', rotationY: 1.9, windPhase: 4.1, windStrength: 0.8, tiltX: 0.36 },
+  { species: 'daisy', position: [2.15, -0.96, 0.98], scale: 0.96, stemHeight: 1.0, stemBend: [0.05, 0.05], rotationY: 0.9, windPhase: 4.5, windStrength: 1.05, tiltX: 0.42 },
+  { species: 'tulip', position: [2.52, -0.94, 0.32], scale: 1.04, stemHeight: 1.2, stemBend: [-0.08, -0.04], color: '#F2C1D0', accentColor: '#D1829B', rotationY: 2.4, windPhase: 5.0, windStrength: 0.9, tiltX: 0.3 },
 
-  // Midground atmospheric depth blooms
-  { species: 'eucalyptus', position: [-2.85, -0.96, -0.75], scale: 1.16, stemHeight: 1.54, stemBend: [-0.14, 0.06], rotationY: 0.3, windPhase: 0.6 },
-  { species: 'lavender', position: [-1.82, -0.96, -1.35], scale: 1.18, stemHeight: 1.5, stemBend: [0.09, -0.04], rotationY: 1.2, windPhase: 1.9 },
-  { species: 'peony', position: [-0.72, -0.94, -1.52], scale: 1.15, stemHeight: 1.32, stemBend: [-0.06, 0.05], color: '#F3C7D5', accentColor: '#D790A7', rotationY: 2.1, windPhase: 2.5, tiltX: 0.32 },
-  { species: 'daisy', position: [0.45, -0.96, -1.62], scale: 1.02, stemHeight: 1.15, stemBend: [0.06, -0.04], rotationY: 0.4, windPhase: 3.4, tiltX: 0.36 },
-  { species: 'tulip', position: [1.35, -0.96, -1.36], scale: 1.08, stemHeight: 1.38, stemBend: [-0.07, 0.03], color: '#FFFBF5', accentColor: '#EBD1D9', rotationY: 1.7, windPhase: 4.2, tiltX: 0.28 },
-  { species: 'eucalyptus', position: [2.75, -0.96, -0.88], scale: 1.2, stemHeight: 1.58, stemBend: [0.15, 0.05], rotationY: -0.9, windPhase: 4.9 },
-  { species: 'daisy', position: [-1.15, -0.96, 1.52], scale: 0.86, stemHeight: 0.85, stemBend: [-0.05, 0.04], rotationY: 0.8, windPhase: 5.5, tiltX: 0.45 },
-  { species: 'lavender', position: [1.18, -0.95, 1.28], scale: 0.94, stemHeight: 1.16, stemBend: [0.07, 0.04], rotationY: 2.6, windPhase: 1.1 },
+  // Midground & atmospheric background depth
+  { species: 'eucalyptus', position: [-2.85, -0.96, -0.75], scale: 1.18, stemHeight: 1.56, stemBend: [-0.14, 0.06], rotationY: 0.3, windPhase: 0.6, windStrength: 0.95 },
+  { species: 'lavender', position: [-1.82, -0.96, -1.35], scale: 1.18, stemHeight: 1.5, stemBend: [0.09, -0.04], rotationY: 1.2, windPhase: 1.9, windStrength: 1.2 },
+  { species: 'peony', position: [-0.72, -0.94, -1.52], scale: 1.15, stemHeight: 1.32, stemBend: [-0.06, 0.05], color: '#F3C4D3', accentColor: '#D4859E', rotationY: 2.1, windPhase: 2.5, windStrength: 0.8, tiltX: 0.32 },
+  { species: 'daisy', position: [0.45, -0.96, -1.62], scale: 1.02, stemHeight: 1.15, stemBend: [0.06, -0.04], rotationY: 0.4, windPhase: 3.4, windStrength: 1.1, tiltX: 0.36 },
+  { species: 'tulip', position: [1.35, -0.96, -1.36], scale: 1.08, stemHeight: 1.38, stemBend: [-0.07, 0.03], color: '#FFFBF5', accentColor: '#EBD1D9', rotationY: 1.7, windPhase: 4.2, windStrength: 0.85, tiltX: 0.28 },
+  { species: 'eucalyptus', position: [2.75, -0.96, -0.88], scale: 1.2, stemHeight: 1.58, stemBend: [0.15, 0.05], rotationY: -0.9, windPhase: 4.9, windStrength: 0.95 },
+  { species: 'daisy', position: [-1.15, -0.96, 1.52], scale: 0.86, stemHeight: 0.84, stemBend: [-0.05, 0.04], rotationY: 0.8, windPhase: 5.5, windStrength: 1.1, tiltX: 0.45 },
+  { species: 'gypsophila', position: [1.18, -0.95, 1.24], scale: 0.94, stemHeight: 1.12, stemBend: [0.07, 0.04], rotationY: 2.6, windPhase: 1.1, windStrength: 1.3 },
 ];
 
-/**
- * Easter Egg A: Charming tiny 3D ladybug resting on a real sculpted botanical leaf.
- */
 const LadybugEasterEgg: React.FC<{
   found: boolean;
   onTap: () => void;
@@ -67,13 +68,13 @@ const LadybugEasterEgg: React.FC<{
   const perchLeafGeo = useMemo(
     () =>
       createLeafGeometry({
-        length: 0.54,
-        width: 0.28,
+        length: 0.56,
+        width: 0.29,
         arch: 0.14,
-        fold: 0.02,
+        fold: 0.022,
         rounded: true,
-        baseColor: '#5C775E',
-        tipColor: '#9EB398',
+        baseColor: '#547056',
+        tipColor: '#9AB094',
       }),
     []
   );
@@ -82,11 +83,8 @@ const LadybugEasterEgg: React.FC<{
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
-    if (found) {
-      walkProgress.current = Math.min(1, walkProgress.current + dt * 0.55);
-    } else {
-      walkProgress.current = Math.max(0, walkProgress.current - dt * 1.5);
-    }
+    if (found) walkProgress.current = Math.min(1, walkProgress.current + dt * 0.55);
+    else walkProgress.current = Math.max(0, walkProgress.current - dt * 1.5);
 
     if (bugRef.current) {
       const p = walkProgress.current;
@@ -103,13 +101,11 @@ const LadybugEasterEgg: React.FC<{
   });
 
   return (
-    <group position={[1.38, -0.78, 1.48]} rotation={[0.42, -0.45, 0.14]}>
-      {/* Organic arching botanical perch leaf */}
+    <group position={[1.42, -0.78, 1.48]} rotation={[0.42, -0.45, 0.14]}>
       <mesh geometry={perchLeafGeo} receiveShadow castShadow>
         <meshStandardMaterial vertexColors roughness={0.62} side={THREE.DoubleSide} />
       </mesh>
 
-      {/* Tiny 3D ladybug */}
       <group
         ref={bugRef}
         position={[0.02, 0.24, 0.06]}
@@ -161,6 +157,7 @@ export const GardenScene: React.FC<GardenSceneProps> = ({
   grassCount,
   onLadybugFound,
   onHiddenFlowerFound,
+  onAmbientFlowerTap,
   ladybugFound,
   hiddenFlowerFound,
   reducedMotion,
@@ -179,9 +176,9 @@ export const GardenScene: React.FC<GardenSceneProps> = ({
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     const target = active ? 1 : 0;
-    visScale.current = THREE.MathUtils.lerp(visScale.current, target, 1 - Math.exp(-dt * 7.5));
+    visScale.current = THREE.MathUtils.lerp(visScale.current, target, 1 - Math.exp(-dt * 6.8));
     if (groupRef.current) {
-      const show = visScale.current > 0.04;
+      const show = visScale.current > 0.03;
       groupRef.current.visible = show;
       if (show) groupRef.current.scale.setScalar(visScale.current);
     }
@@ -189,13 +186,8 @@ export const GardenScene: React.FC<GardenSceneProps> = ({
 
   return (
     <group ref={groupRef}>
-      {/* Seamless misty meadow floor (zero sharp disc silhouette) */}
-      <mesh
-        position={[0, -0.98, -0.25]}
-        rotation={[-Math.PI / 2, 0, 0]}
-        material={groundMat}
-      >
-        <circleGeometry args={[8.5, 48]} />
+      <mesh position={[0, -0.98, -0.25]} rotation={[-Math.PI / 2, 0, 0]} material={groundMat}>
+        <circleGeometry args={[8.8, 48]} />
       </mesh>
 
       <Foliage count={grassCount} radius={4.8} center={[0, -0.96, -0.1]} reducedMotion={reducedMotion} />
@@ -213,8 +205,10 @@ export const GardenScene: React.FC<GardenSceneProps> = ({
           color={f.color}
           accentColor={f.accentColor}
           bloomProgress={1}
-          windStrength={0.95}
+          windStrength={f.windStrength ?? 0.95}
           windPhase={f.windPhase}
+          interactive={f.species !== 'eucalyptus' && f.species !== 'gypsophila'}
+          onClick={(wp) => onAmbientFlowerTap?.(wp, f.accentColor ?? '#E8B7C5')}
           reducedMotion={reducedMotion}
         />
       ))}
@@ -226,35 +220,35 @@ export const GardenScene: React.FC<GardenSceneProps> = ({
         reducedMotion={reducedMotion}
       />
 
-      {/* Easter Egg D: Hidden shy champagne-gold blossom */}
+      {/* Easter Egg D: Hidden shy golden-champagne rose */}
       <group position={[-2.25, -0.94, -0.32]}>
         <Flower
-          species="peony"
-          scale={0.92}
+          species="rose"
+          scale={0.94}
           stemHeight={1.06}
           stemBend={[-0.08, 0.06]}
           headTilt={[0.32, 0, 0]}
           color="#F7E4B8"
-          accentColor="#D9C49A"
-          bloomProgress={hiddenFlowerFound ? 1 : 0.24}
+          accentColor="#CFAF73"
+          bloomProgress={hiddenFlowerFound ? 1 : 0.22}
           windStrength={0.85}
           windPhase={2.3}
           interactive
           hovered={hiddenHover}
           onPointerOver={() => setHiddenHover(true)}
           onPointerOut={() => setHiddenHover(false)}
-          onClick={() => onHiddenFlowerFound(new THREE.Vector3(-2.25, 0.2, -0.32))}
+          onClick={(wp) => onHiddenFlowerFound(wp)}
           reducedMotion={reducedMotion}
         />
         {!hiddenFlowerFound && (
           <mesh position={[-0.08, 1.24, 0.06]}>
-            <octahedronGeometry args={[0.042, 0]} />
-            <meshBasicMaterial color="#F2D79A" transparent opacity={0.78} />
+            <octahedronGeometry args={[0.04, 0]} />
+            <meshBasicMaterial color="#F2D79A" transparent opacity={0.82} />
           </mesh>
         )}
       </group>
 
-      {/* Three gracefully colored butterflies */}
+      {/* Three gracefully colored living butterflies */}
       <Butterfly
         center={[-0.6, 1.0, 0.25]}
         orbitRadius={[1.6, 0.36, 1.1]}

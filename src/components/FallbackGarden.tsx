@@ -3,7 +3,7 @@ import { AtmosphereMode, ChapterId, EXPERIENCE_CONFIG } from '../config/experien
 import { ChapterNavigation } from './ChapterNavigation';
 import { AudioToggle } from './AudioToggle';
 import { Letter } from './Letter';
-import { downloadBotanicalPostcard } from './Postcard';
+import { PostcardModal } from './PostcardModal';
 
 interface FallbackGardenProps {
   chapter: ChapterId;
@@ -31,6 +31,7 @@ export const FallbackGarden: React.FC<FallbackGardenProps> = ({
   const [openedBlooms, setOpenedBlooms] = useState<Record<string, boolean>>({});
   const [showAtena, setShowAtena] = useState(false);
   const [letterOpen, setLetterOpen] = useState(false);
+  const [postcardOpen, setPostcardOpen] = useState(false);
 
   const allOpened = EXPERIENCE_CONFIG.chapter3.blooms.every((b) => openedBlooms[b.id]);
 
@@ -187,7 +188,7 @@ export const FallbackGarden: React.FC<FallbackGardenProps> = ({
             <p className="editorial-subtext">{EXPERIENCE_CONFIG.chapter7.line2}</p>
             <p className="closing-signature">{EXPERIENCE_CONFIG.chapter7.signature}</p>
             <div className="action-row">
-              <button type="button" className="editorial-btn editorial-btn-primary" onClick={() => downloadBotanicalPostcard()}>
+              <button type="button" className="editorial-btn editorial-btn-primary" onClick={() => setPostcardOpen(true)}>
                 {EXPERIENCE_CONFIG.chapter7.souvenirCta}
               </button>
               <button
@@ -212,6 +213,7 @@ export const FallbackGarden: React.FC<FallbackGardenProps> = ({
         onClose={() => setLetterOpen(false)}
         onContinue={() => setChapter(6)}
       />
+      <PostcardModal open={postcardOpen} onClose={() => setPostcardOpen(false)} />
     </div>
   );
 };

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { createPetalGeometry } from './PetalGeometry';
 
@@ -12,8 +12,7 @@ interface PollenParticlesProps {
 }
 
 /**
- * Soft circular bokeh sunlight pollen motes rendered via a lightweight custom GLSL shader
- * (zero blocky hexagons — dreamy photographic depth-of-field warmth).
+ * Soft circular bokeh sunlight pollen motes rendered via lightweight custom GLSL shader.
  */
 export const PollenParticles: React.FC<PollenParticlesProps> = ({
   count = 100,
@@ -112,6 +111,207 @@ export const PollenParticles: React.FC<PollenParticlesProps> = ({
   return <points ref={pointsRef} geometry={geometry} material={material} frustumCulled={false} />;
 };
 
+/**
+ * Subtle luminous stardust/pollen trail that softly follows the visitor's finger or mouse pointer.
+ */
+export const PointerSparkleTrail: React.FC<{ reducedMotion?: boolean }> = ({
+  reducedMotion = false,
+}) => {
+  const count = 24;
+  const { camera } = useThree();
+  const pointsRef = useRef<THREE.Points>(null);
+  const raycaster = useMemo(() => new THREE.Raycaster(), []);
+  const plane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.6), []);
+  const hitPos = useMemo(() => new THREE.Vector3(), []);
+  const cursorIdx = useRef(0);
+  const lastSpawn = useRef(0);
+
+  const stateData = useMemo(() => {
+    const positions = new Float32Array(count * 3);
+    const ages = new Float32Array(count);
+    const velocities = Array.from({ length: count }, () => new THREE.Vector3());
+    for (let i = 0; i < count; i++) {
+      ages[i] = 2.0; // inactive initially
+      positions[i * 3 + 1] = -99;
+    }
+    return { positions, ages, velocities };
+  }, []);
+
+  const { geometry, material } = useMemo(() => {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(stateData.positions, 3));
+    geo.setAttribute('aAge', new THREE.BufferAttribute(stateData.ages, 1));
+    const mat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `
+        attribute float aAge;
+        varying float vLife;
+        void main() {
+          vLife = clamp(1.0 - aAge, 0.0, 1.0);
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_Position = projectionMatrix * mv;
+          gl_PointSize = clamp(24.0 * vLife / max(1.0, -mv.z), 0.0, 18.0);
+        }
+      `,
+      fragmentShader: `
+        varying float vLife;
+        void main() {
+          if (vLife <= 0.01) discard;
+          float d = length(gl_PointCoord - vec2(0.5));
+          if (d > 0.5) discard;
+          float glow = pow(1.0 - d * 2.0, 2.2);
+          gl_FragColor = vec4(vec3(0.97, 0.88, 0.68), glow * vLife * 0.72);
+        }
+      `,
+    });
+    return { geometry: geo, material: mat };
+  }, [stateData]);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    const ndc = new THREE.Vector2();
+    const onMove = (e: PointerEvent) => {
+      const now = performance.now();
+      if (now - lastSpawn.current < 48) return;
+      lastSpawn.current = now;
+
+      ndc.set(
+        (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1,
+        -(e.clientY / Math.max(1, window.innerHeight)) * 2 + 1
+      );
+      raycaster.setFromCamera(ndc, camera);
+      if (raycaster.ray.intersectPlane(plane, hitPos)) {
+        const i = cursorIdx.current;
+        cursorIdx.current = (i + 1) % count;
+        stateData.positions[i * 3] = hitPos.x + (Math.random() - 0.5) * 0.08;
+        stateData.positions[i * 3 + 1] = hitPos.y + (Math.random() - 0.5) * 0.08;
+        stateData.positions[i * 3 + 2] = hitPos.z;
+        stateData.ages[i] = 0;
+        stateData.velocities[i].set(
+          (Math.random() - 0.5) * 0.22,
+          0.14 + Math.random() * 0.22,
+          (Math.random() - 0.5) * 0.14
+        );
+      }
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onMove);
+  }, [camera, raycaster, plane, hitPos, stateData, reducedMotion]);
+
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+      material.dispose();
+    };
+  }, [geometry, material]);
+
+  useFrame((_, delta) => {
+    if (reducedMotion) return;
+    const dt = Math.min(delta, 0.05);
+    const posAttr = geometry.attributes.position as THREE.BufferAttribute;
+    const ageAttr = geometry.attributes.aAge as THREE.BufferAttribute;
+
+    for (let i = 0; i < count; i++) {
+      if (stateData.ages[i] < 1.2) {
+        stateData.ages[i] += dt * 1.15;
+        stateData.positions[i * 3] += stateData.velocities[i].x * dt;
+        stateData.positions[i * 3 + 1] += stateData.velocities[i].y * dt;
+        stateData.positions[i * 3 + 2] += stateData.velocities[i].z * dt;
+      }
+    }
+    posAttr.needsUpdate = true;
+    ageAttr.needsUpdate = true;
+  });
+
+  if (reducedMotion) return null;
+  return <points ref={pointsRef} geometry={geometry} material={material} frustumCulled={false} />;
+};
+
+/**
+ * Cinematic foreground petal-breeze veil triggered softly during chapter transitions.
+ */
+export const TransitionPetalVeil: React.FC<{
+  transitionKey: number;
+  reducedMotion?: boolean;
+}> = ({ transitionKey, reducedMotion = false }) => {
+  const count = 16;
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const progress = useRef(2);
+  const lastKey = useRef(transitionKey);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+
+  const { geo, mat, seeds } = useMemo(() => {
+    const g = createPetalGeometry({
+      length: 0.24,
+      width: 0.17,
+      cupDepth: 0.04,
+      baseColor: '#DF95AE',
+      midColor: '#F3C7D5',
+      tipColor: '#FFF9F5',
+      segmentsU: 6,
+      segmentsV: 6,
+    });
+    const m = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.48,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+    });
+    const s = Array.from({ length: count }, (_, i) => ({
+      y: -0.6 + (i / count) * 2.5,
+      z: 2.1 + (i % 4) * 0.35,
+      speed: 0.8 + (i % 5) * 0.18,
+      phase: i * 1.37,
+      scale: 0.65 + (i % 3) * 0.25,
+    }));
+    return { geo: g, mat: m, seeds: s };
+  }, []);
+
+  useEffect(() => {
+    if (transitionKey !== lastKey.current) {
+      lastKey.current = transitionKey;
+      if (!reducedMotion) progress.current = 0;
+    }
+  }, [transitionKey, reducedMotion]);
+
+  useEffect(() => {
+    return () => {
+      geo.dispose();
+      mat.dispose();
+    };
+  }, [geo, mat]);
+
+  useFrame((_, delta) => {
+    if (!meshRef.current || reducedMotion) return;
+    if (progress.current > 1.2) {
+      meshRef.current.visible = false;
+      return;
+    }
+    meshRef.current.visible = true;
+    progress.current += Math.min(delta, 0.05) * 1.1;
+    const p = THREE.MathUtils.clamp(progress.current, 0, 1);
+    mat.opacity = Math.sin(p * Math.PI) * 0.82;
+
+    for (let i = 0; i < count; i++) {
+      const sd = seeds[i];
+      const x = THREE.MathUtils.lerp(-4.2, 4.2, THREE.MathUtils.clamp(p * sd.speed, 0, 1));
+      const y = sd.y + Math.sin(p * Math.PI * 2 + sd.phase) * 0.32;
+      dummy.position.set(x, y, sd.z);
+      dummy.rotation.set(p * 3.5 + sd.phase, p * 4.2, sd.phase);
+      dummy.scale.setScalar(sd.scale);
+      dummy.updateMatrix();
+      meshRef.current.setMatrixAt(i, dummy.matrix);
+    }
+    meshRef.current.instanceMatrix.needsUpdate = true;
+  });
+
+  if (reducedMotion) return null;
+  return <instancedMesh ref={meshRef} args={[geo, mat, count]} visible={false} frustumCulled={false} />;
+};
+
 interface FallingPetalsProps {
   count?: number;
   onPetalTap?: (worldPos: THREE.Vector3) => void;
@@ -130,10 +330,6 @@ interface FallingPetalState {
   color: string;
 }
 
-/**
- * Gently drifting flower petals across the scene — Easter Egg B:
- * clicking/tapping any falling petal triggers a mini floral burst!
- */
 export const FallingPetals: React.FC<FallingPetalsProps> = ({
   count = 20,
   onPetalTap,

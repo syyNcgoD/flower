@@ -15,7 +15,9 @@ import {
   FallingPetals,
   FloralBurstEvent,
   FloralBursts,
+  PointerSparkleTrail,
   PollenParticles,
+  TransitionPetalVeil,
 } from './three/Particles';
 import { IntroScene } from './scenes/IntroScene';
 import { GardenScene } from './scenes/GardenScene';
@@ -29,7 +31,7 @@ import { AudioToggle } from './components/AudioToggle';
 import { ChapterNavigation } from './components/ChapterNavigation';
 import { ExperienceUI } from './components/ExperienceUI';
 import { Letter } from './components/Letter';
-import { downloadBotanicalPostcard } from './components/Postcard';
+import { PostcardModal } from './components/PostcardModal';
 import { FallbackGarden } from './components/FallbackGarden';
 
 function checkWebGLSupport(): boolean {
@@ -54,7 +56,9 @@ export const App: React.FC = () => {
   const [tabHidden, setTabHidden] = useState(false);
 
   const [chapter, setChapter] = useState<ChapterId>(0);
+  const [transitionKey, setTransitionKey] = useState(0);
   const [atmosphere, setAtmosphere] = useState<AtmosphereMode>('day');
+  const [endingTwilight, setEndingTwilight] = useState(0);
 
   // Interactive chapter states
   const [budOpening, setBudOpening] = useState(false);
@@ -66,6 +70,7 @@ export const App: React.FC = () => {
   const [butterflyCount, setButterflyCount] = useState(0);
   const [envelopeOpened, setEnvelopeOpened] = useState(false);
   const [letterModalOpen, setLetterModalOpen] = useState(false);
+  const [postcardModalOpen, setPostcardModalOpen] = useState(false);
 
   // Easter eggs & local floral bursts
   const [ladybugFound, setLadybugFound] = useState(false);
@@ -75,21 +80,47 @@ export const App: React.FC = () => {
 
   const whisperTimerRef = useRef<number | null>(null);
   const burstIdRef = useRef(1);
-  const dragRef = useRef<{ active: boolean; x: number; y: number }>({ active: false, x: 0, y: 0 });
+  const dragRef = useRef<{ active: boolean; x: number; y: number; lastSwish: number }>({
+    active: false,
+    x: 0,
+    y: 0,
+    lastSwish: 0,
+  });
   const wheelLockRef = useRef<number>(0);
 
-  // Suspend GPU animation when browser tab is hidden
   useEffect(() => {
     const onVisibility = () => setTabHidden(document.hidden);
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, []);
 
-  // Ensure loading veil dismisses promptly even on slower WebGL init
   useEffect(() => {
-    const timer = window.setTimeout(() => setSceneReady(true), 950);
+    const timer = window.setTimeout(() => setSceneReady(true), 800);
     return () => window.clearTimeout(timer);
   }, []);
+
+  // Graceful Golden Hour -> Starry Twilight evolution in Chapter 07
+  useEffect(() => {
+    if (chapter !== 6) {
+      setEndingTwilight(0);
+      return;
+    }
+    if (reducedMotion) {
+      setEndingTwilight(0.65);
+      return;
+    }
+    let raf = 0;
+    const start = performance.now();
+    const duration = 11500;
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / duration);
+      // Smooth ease into twilight starry glow while keeping blooms visible
+      setEndingTwilight(p * p * (3 - 2 * p) * 0.92);
+      if (p < 1) raf = window.requestAnimationFrame(tick);
+    };
+    raf = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(raf);
+  }, [chapter, reducedMotion]);
 
   const showWhisper = useCallback((message: string) => {
     setEasterWhisper(message);
@@ -112,24 +143,24 @@ export const App: React.FC = () => {
   const goToChapter = useCallback(
     (next: ChapterId) => {
       setChapter(next);
+      setTransitionKey((k) => k + 1);
       if (next !== 5) setLetterModalOpen(false);
+      if (next !== 6) setPostcardModalOpen(false);
       audio.playSoftTransition();
     },
     [audio]
   );
 
-  // Chapter 01 CTA: Open flower bud, release pollen, glide smoothly into Secret Garden
   const handleStartJourney = useCallback(() => {
     if (budOpening) return;
     setBudOpening(true);
     audio.playBloomChime(2);
-    spawnBurst(new THREE.Vector3(0, 0.55, 0), '#ECDAB6');
+    spawnBurst(new THREE.Vector3(0, 0.35, 0.1), '#ECDAB6');
     window.setTimeout(() => {
       goToChapter(1);
     }, reducedMotion ? 160 : 880);
   }, [budOpening, audio, spawnBurst, goToChapter, reducedMotion]);
 
-  // Chapter 03 flower bloom interaction
   const handleBloomTap = useCallback(
     (id: string, index: number, worldPos: THREE.Vector3, color: string) => {
       setOpenedBlooms((prev) => {
@@ -156,23 +187,28 @@ export const App: React.FC = () => {
     [handleBloomTap]
   );
 
-  // Chapter 05 butterfly tap -> luminous ATENA particle trail
+  const handleLocalizedFlowerTouch = useCallback(
+    (worldPos: THREE.Vector3, color: string) => {
+      audio.playBloomChime(Math.floor(Math.random() * 6));
+      spawnBurst(worldPos, color);
+    },
+    [audio, spawnBurst]
+  );
+
   const handleButterflyMagic = useCallback(() => {
     setButterflyCount((c) => c + 1);
     audio.playSparkle();
-    spawnBurst(new THREE.Vector3(0, 1.55, 0.35), '#F3DC9F');
+    spawnBurst(new THREE.Vector3(0, 0.95, 0.25), '#F3DC9F');
   }, [audio, spawnBurst]);
 
-  // Chapter 06 envelope opening animation + letter reveal
   const handleOpenEnvelope = useCallback(() => {
     setEnvelopeOpened(true);
     audio.playPaperOpen();
     window.setTimeout(() => {
       setLetterModalOpen(true);
-    }, reducedMotion ? 100 : 560);
+    }, reducedMotion ? 100 : 540);
   }, [audio, reducedMotion]);
 
-  // Chapter 07 full experience replay reset
   const handleReplay = useCallback(() => {
     setBudOpening(false);
     setOpenedBlooms({});
@@ -182,13 +218,14 @@ export const App: React.FC = () => {
     setButterflyCount(0);
     setEnvelopeOpened(false);
     setLetterModalOpen(false);
+    setPostcardModalOpen(false);
     setLadybugFound(false);
     setHiddenFlowerFound(false);
     setEasterWhisper(null);
+    setEndingTwilight(0);
     goToChapter(0);
   }, [goToChapter]);
 
-  // Easter Eggs A, B, D
   const handleLadybugFound = useCallback(() => {
     setLadybugFound(true);
     audio.playSparkle();
@@ -213,28 +250,27 @@ export const App: React.FC = () => {
     [audio, spawnBurst]
   );
 
-  // Keyboard chapter navigation (non-intrusive, skips while letter modal is open)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (letterModalOpen) return;
+      if (letterModalOpen || postcardModalOpen) return;
       if (e.key === 'ArrowDown' || e.key === 'PageDown') {
         setChapter((c) => (c < 6 ? ((c + 1) as ChapterId) : c));
+        setTransitionKey((k) => k + 1);
       } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
         setChapter((c) => (c > 0 ? ((c - 1) as ChapterId) : c));
+        setTransitionKey((k) => k + 1);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [letterModalOpen]);
+  }, [letterModalOpen, postcardModalOpen]);
 
-  // Gentle scroll-wheel transitions & Chapter 04 bouquet safe zoom
   const handleWheel = useCallback(
     (e: React.WheelEvent) => {
-      if (letterModalOpen) return;
+      if (letterModalOpen || postcardModalOpen) return;
 
-      // In Chapter 04, mouse wheel provides subtle safe zoom on the bouquet
       if (chapter === 3 && Math.abs(e.deltaY) > 4) {
-        setBouquetZoom((z) => THREE.MathUtils.clamp(z + e.deltaY * 0.0022, -1.0, 1.1));
+        setBouquetZoom((z) => THREE.MathUtils.clamp(z + e.deltaY * 0.0022, -1.1, 1.2));
         return;
       }
 
@@ -244,23 +280,19 @@ export const App: React.FC = () => {
 
       wheelLockRef.current = now;
       if (e.deltaY > 0 && chapter < 6) {
-        if (chapter === 0 && !budOpening) {
-          handleStartJourney();
-        } else {
-          goToChapter((chapter + 1) as ChapterId);
-        }
+        if (chapter === 0 && !budOpening) handleStartJourney();
+        else goToChapter((chapter + 1) as ChapterId);
       } else if (e.deltaY < 0 && chapter > 0) {
         goToChapter((chapter - 1) as ChapterId);
       }
     },
-    [chapter, letterModalOpen, budOpening, handleStartJourney, goToChapter]
+    [chapter, letterModalOpen, postcardModalOpen, budOpening, handleStartJourney, goToChapter]
   );
 
-  // Chapter 04 bouquet interactive pointer drag (desktop mouse + mobile finger)
   const handleStagePointerDown = useCallback(
     (e: React.PointerEvent) => {
       if (chapter !== 3) return;
-      dragRef.current = { active: true, x: e.clientX, y: e.clientY };
+      dragRef.current = { active: true, x: e.clientX, y: e.clientY, lastSwish: Date.now() };
       setIsDraggingBouquet(true);
     },
     [chapter]
@@ -274,9 +306,15 @@ export const App: React.FC = () => {
       dragRef.current.x = e.clientX;
       dragRef.current.y = e.clientY;
       setBouquetRotY((r) => r + dx * 0.011);
-      setBouquetTiltX((tx) => THREE.MathUtils.clamp(tx + dy * 0.005, -0.35, 0.35));
+      setBouquetTiltX((tx) => THREE.MathUtils.clamp(tx + dy * 0.005, -0.32, 0.32));
+
+      const now = Date.now();
+      if (Math.abs(dx) > 16 && now - dragRef.current.lastSwish > 420) {
+        dragRef.current.lastSwish = now;
+        audio.playRibbonSwish();
+      }
     },
-    [chapter]
+    [chapter, audio]
   );
 
   const handleStagePointerUp = useCallback(() => {
@@ -284,6 +322,10 @@ export const App: React.FC = () => {
     dragRef.current.active = false;
     setIsDraggingBouquet(false);
   }, []);
+
+  // Automatically shift UI ink to luminous ivory-gold as Chapter 07 glides into starry twilight
+  const uiTheme: AtmosphereMode =
+    atmosphere === 'evening' || (chapter === 6 && endingTwilight > 0.42) ? 'evening' : 'day';
 
   if (!webglAvailable) {
     return (
@@ -301,12 +343,11 @@ export const App: React.FC = () => {
 
   return (
     <div
-      className={`garden-app theme-${atmosphere}`}
+      className={`garden-app theme-${uiTheme}`}
       onWheel={handleWheel}
     >
       <LoadingScreen visible={!sceneReady} />
 
-      {/* Persistent Single WebGL Canvas */}
       <div
         className={`canvas-stage ${chapter === 3 ? 'is-draggable' : ''} ${isDraggingBouquet ? 'is-dragging' : ''}`}
         onPointerDown={handleStagePointerDown}
@@ -319,12 +360,12 @@ export const App: React.FC = () => {
           shadows={quality.shadows}
           dpr={quality.dpr}
           frameloop={tabHidden ? 'never' : 'always'}
-          camera={{ position: [0, 0.85, 3.45], fov: 36, near: 0.1, far: 90 }}
+          camera={{ position: [0, 0.88, 4.15], fov: 36, near: 0.1, far: 95 }}
           gl={{
             antialias: quality.antialias,
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.08,
+            toneMappingExposure: 1.07,
           }}
           onCreated={({ gl }) => {
             setSceneReady(true);
@@ -341,7 +382,9 @@ export const App: React.FC = () => {
           <Lighting
             chapter={chapter}
             atmosphere={atmosphere}
+            endingTwilight={endingTwilight}
             shadows={quality.shadows}
+            reducedMotion={reducedMotion}
           />
 
           <CameraController
@@ -352,13 +395,14 @@ export const App: React.FC = () => {
             aspect={quality.aspect}
           />
 
-          {/* Atmospheric drifting pollen & clickable falling petals (Easter Egg B) */}
           <PollenParticles
             count={quality.pollenCount}
-            color={atmosphere === 'evening' ? '#F3DC9F' : chapter === 6 ? '#FFE2A8' : '#EED9B4'}
-            goldenGlow={chapter === 6 || atmosphere === 'evening'}
+            color={uiTheme === 'evening' ? '#F3DC9F' : chapter === 6 ? '#FFE2A8' : '#EED9B4'}
+            goldenGlow={chapter === 6 || uiTheme === 'evening'}
             reducedMotion={reducedMotion}
           />
+          <PointerSparkleTrail reducedMotion={reducedMotion} />
+          <TransitionPetalVeil transitionKey={transitionKey} reducedMotion={reducedMotion} />
           <FallingPetals
             count={quality.petalCount}
             onPetalTap={handlePetalTap}
@@ -374,12 +418,13 @@ export const App: React.FC = () => {
             reducedMotion={reducedMotion}
           />
 
-          {/* Chapter 02 — The Secret Garden (+ Easter Eggs A & D) */}
+          {/* Chapter 02 — The Secret Garden */}
           <GardenScene
             active={chapter === 1}
             grassCount={quality.grassCount}
             onLadybugFound={handleLadybugFound}
             onHiddenFlowerFound={handleHiddenFlowerFound}
+            onAmbientFlowerTap={handleLocalizedFlowerTouch}
             ladybugFound={ladybugFound}
             hiddenFlowerFound={hiddenFlowerFound}
             reducedMotion={reducedMotion}
@@ -390,20 +435,20 @@ export const App: React.FC = () => {
             active={chapter === 2}
             openedBlooms={openedBlooms}
             onBloomTap={handleBloomTap}
-            atmosphere={atmosphere}
+            atmosphere={uiTheme}
             reducedMotion={reducedMotion}
           />
 
-          {/* Chapter 04 — A Bouquet Made for Atena (also gentle backdrop for Chapter 05) */}
+          {/* Chapter 04 — A Bouquet Made for Atena */}
           <BouquetScene
             active={chapter === 3}
-            isButterflyBackdrop={chapter === 4}
             userRotationY={bouquetRotY}
             userTiltX={bouquetTiltX}
+            onFlowerTouch={handleLocalizedFlowerTouch}
             reducedMotion={reducedMotion}
           />
 
-          {/* Chapter 05 — A Little Butterfly Surprise */}
+          {/* Chapter 05 — 3D Floral ATENA Name Sculpture */}
           <ButterflyScene
             active={chapter === 4}
             magicTriggerCount={butterflyCount}
@@ -411,7 +456,7 @@ export const App: React.FC = () => {
             reducedMotion={reducedMotion}
           />
 
-          {/* Chapter 06 — A Letter in the Garden (Floating 3D Envelope + Wax Seal) */}
+          {/* Chapter 06 — A Letter in the Garden */}
           <Envelope3D
             active={chapter === 5}
             opened={envelopeOpened}
@@ -419,20 +464,19 @@ export const App: React.FC = () => {
             reducedMotion={reducedMotion}
           />
 
-          {/* Chapter 07 — A Beautiful Ending (Golden Hour) */}
+          {/* Chapter 07 — Golden Hour to Starry Twilight Ending */}
           <EndingScene
             active={chapter === 6}
+            endingTwilight={endingTwilight}
             grassCount={quality.grassCount}
             reducedMotion={reducedMotion}
           />
         </Canvas>
       </div>
 
-      {/* Subtle photographic film grain & warm vignette */}
       <div className="film-grain-overlay" aria-hidden="true" />
       <div className="vignette-overlay" aria-hidden="true" />
 
-      {/* Top Controls: Day/Evening Easter Egg C + Optional Audio Toggle */}
       <AudioToggle
         audioEnabled={audio.enabled}
         onToggleAudio={audio.toggle}
@@ -440,13 +484,11 @@ export const App: React.FC = () => {
         onToggleAtmosphere={() => setAtmosphere((a) => (a === 'day' ? 'evening' : 'day'))}
       />
 
-      {/* Discreet Chapter Navigation */}
       <ChapterNavigation currentChapter={chapter} onSelectChapter={goToChapter} />
 
-      {/* Editorial Persian Narrative UI */}
       <ExperienceUI
         chapter={chapter}
-        atmosphere={atmosphere}
+        atmosphere={uiTheme}
         budOpening={budOpening}
         openedBlooms={openedBlooms}
         butterflyTriggered={butterflyCount > 0}
@@ -458,22 +500,27 @@ export const App: React.FC = () => {
           if (chapter < 6) goToChapter((chapter + 1) as ChapterId);
         }}
         onBloomTriggerById={handleBloomTriggerById}
-        onZoomIn={() => setBouquetZoom((z) => THREE.MathUtils.clamp(z - 0.32, -1.0, 1.1))}
-        onZoomOut={() => setBouquetZoom((z) => THREE.MathUtils.clamp(z + 0.32, -1.0, 1.1))}
+        onZoomIn={() => setBouquetZoom((z) => THREE.MathUtils.clamp(z - 0.35, -1.1, 1.2))}
+        onZoomOut={() => setBouquetZoom((z) => THREE.MathUtils.clamp(z + 0.35, -1.1, 1.2))}
         onButterflyMagic={handleButterflyMagic}
         onOpenEnvelope={handleOpenEnvelope}
         onDownloadPostcard={() => {
           audio.playSparkle();
-          downloadBotanicalPostcard();
+          setPostcardModalOpen(true);
         }}
         onReplay={handleReplay}
       />
 
-      {/* Chapter 06 Tactile Paper Letter Overlay */}
       <Letter
         open={letterModalOpen}
         onClose={() => setLetterModalOpen(false)}
         onContinue={() => goToChapter(6)}
+      />
+
+      <PostcardModal
+        open={postcardModalOpen}
+        onClose={() => setPostcardModalOpen(false)}
+        onDownloaded={() => audio.playSparkle()}
       />
     </div>
   );
