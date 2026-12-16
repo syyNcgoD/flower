@@ -1,0 +1,986 @@
+/* Self-hosted Vazirmatn Persian typography (OFL 1.1) */
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('/fonts/Vazirmatn-ExtraLight.woff2') format('woff2');
+  font-weight: 200;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('/fonts/Vazirmatn-Light.woff2') format('woff2');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('/fonts/Vazirmatn-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('/fonts/Vazirmatn-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('/fonts/Vazirmatn-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --ivory: #fff9f1;
+  --dusty-rose: #e8b7c5;
+  --lavender: #c8bce8;
+  --sage: #a8b9a0;
+  --champagne: #d9c49a;
+  --botanical: #34483c;
+  --botanical-muted: rgba(52, 72, 60, 0.78);
+  --surface-paper: #fbf6ec;
+
+  --ink-primary: #34483c;
+  --ink-secondary: rgba(52, 72, 60, 0.82);
+  --ink-soft: rgba(52, 72, 60, 0.56);
+  --line-accent: rgba(217, 196, 154, 0.72);
+  --btn-bg: rgba(255, 249, 241, 0.62);
+  --btn-border: rgba(52, 72, 60, 0.24);
+  --btn-hover-bg: rgba(255, 249, 241, 0.88);
+  --scrim-color: rgba(255, 249, 241, 0.42);
+}
+
+.theme-evening {
+  --ink-primary: #f9f3e8;
+  --ink-secondary: rgba(249, 243, 232, 0.86);
+  --ink-soft: rgba(249, 243, 232, 0.62);
+  --line-accent: rgba(230, 207, 158, 0.65);
+  --btn-bg: rgba(27, 37, 46, 0.52);
+  --btn-border: rgba(230, 207, 158, 0.44);
+  --btn-hover-bg: rgba(38, 52, 64, 0.78);
+  --scrim-color: rgba(24, 34, 42, 0.42);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: var(--ivory);
+  color: var(--ink-primary);
+  font-family: 'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Main viewport shell */
+.garden-app {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 30%, #fffbf5 0%, #f5ece0 100%);
+  transition: background 0.9s ease;
+}
+
+.garden-app.theme-evening {
+  background: radial-gradient(circle at 50% 30%, #24313d 0%, #16202a 100%);
+}
+
+/* Persistent 3D Canvas Stage */
+.canvas-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  touch-action: pan-y;
+}
+
+.canvas-stage.is-draggable {
+  cursor: grab;
+  touch-action: none;
+}
+
+.canvas-stage.is-dragging {
+  cursor: grabbing;
+}
+
+/* Subtle photographic film grain & warm editorial vignette */
+.film-grain-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.vignette-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, transparent 58%, rgba(52, 72, 60, 0.08) 100%);
+}
+
+.theme-evening .vignette-overlay {
+  background: radial-gradient(circle at 50% 50%, transparent 50%, rgba(10, 15, 20, 0.42) 100%);
+}
+
+/* Loading Screen */
+.loading-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ivory);
+  transition: opacity 0.85s ease, visibility 0.85s ease;
+}
+
+.loading-screen.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.loading-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.loading-bud-svg {
+  animation: gentlePulse 2.4s ease-in-out infinite;
+}
+
+.loading-label {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 300;
+  color: var(--botanical-muted);
+  letter-spacing: 0.01em;
+}
+
+/* UI Overlay Layer */
+.ui-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  padding: max(1rem, env(safe-area-inset-top)) max(1.1rem, env(safe-area-inset-right))
+    max(1.1rem, env(safe-area-inset-bottom)) max(1.1rem, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+}
+
+/* Top-right chapter indicator (RTL start) */
+.editorial-top-meta {
+  position: fixed;
+  top: max(1.25rem, env(safe-area-inset-top));
+  right: max(1.4rem, env(safe-area-inset-right));
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  font-weight: 300;
+  pointer-events: none;
+}
+
+.chapter-code {
+  font-family: Georgia, serif;
+  letter-spacing: 0.12em;
+  font-size: 0.75rem;
+  color: var(--ink-secondary);
+}
+
+.chapter-hairline {
+  width: 24px;
+  height: 1px;
+  background: var(--line-accent);
+}
+
+/* Top-left discreet sound & atmosphere controls */
+.top-controls {
+  position: fixed;
+  top: max(1.1rem, env(safe-area-inset-top));
+  left: max(1.25rem, env(safe-area-inset-left));
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  pointer-events: auto;
+}
+
+.icon-control-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--btn-border);
+  background: var(--btn-bg);
+  color: var(--ink-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+}
+
+.icon-control-btn:hover {
+  background: var(--btn-hover-bg);
+  border-color: var(--champagne);
+  transform: translateY(-1px);
+}
+
+.icon-control-btn.is-active {
+  border-color: var(--champagne);
+}
+
+.icon-control-btn:focus-visible,
+.editorial-btn:focus-visible,
+.editorial-link-btn:focus-visible,
+.chapter-dot-btn:focus-visible,
+.bloom-pip-btn:focus-visible,
+.zoom-btn:focus-visible,
+.letter-close-btn:focus-visible {
+  outline: 2px solid var(--champagne);
+  outline-offset: 3px;
+}
+
+/* Scene Editorial Split Layout (keeps middle open for 3D botanical focus) */
+.scene-overlay-split {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  text-align: center;
+  padding-top: clamp(2.1rem, 4.4vh, 3.2rem);
+  padding-bottom: clamp(1.3rem, 3.2vh, 2.2rem);
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.copy-band {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.copy-band-top {
+  position: relative;
+  padding: 0.5rem 1.25rem;
+  background: radial-gradient(ellipse at center, var(--scrim-color) 0%, transparent 74%);
+}
+
+.copy-band-bottom {
+  pointer-events: auto;
+  gap: 0.75rem;
+}
+
+/* Editorial Persian Typography */
+.hero-name-signature {
+  display: block;
+  font-size: clamp(0.86rem, 1.8vw, 1rem);
+  font-weight: 300;
+  color: var(--ink-soft);
+  letter-spacing: 0.08em;
+  margin-bottom: -0.2rem;
+}
+
+.editorial-heading {
+  margin: 0;
+  font-size: clamp(1.55rem, 4.2vw, 2.55rem);
+  font-weight: 300;
+  line-height: 1.5;
+  color: var(--ink-primary);
+  text-shadow: 0 1px 18px rgba(255, 249, 241, 0.45);
+}
+
+.theme-evening .editorial-heading {
+  text-shadow: 0 2px 22px rgba(15, 22, 30, 0.65);
+}
+
+.editorial-subtext {
+  margin: 0;
+  max-width: 34rem;
+  font-size: clamp(0.95rem, 2.3vw, 1.12rem);
+  font-weight: 300;
+  line-height: 1.95;
+  color: var(--ink-secondary);
+}
+
+.closing-signature {
+  margin: 0.4rem 0 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-size: clamp(0.86rem, 1.7vw, 0.98rem);
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+}
+
+/* Tactile Editorial Buttons (not bulky SaaS pills) */
+.editorial-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 46px;
+  padding: 0.68rem 1.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--btn-border);
+  background: var(--btn-bg);
+  color: var(--ink-primary);
+  font-family: inherit;
+  font-size: 0.94rem;
+  font-weight: 400;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.editorial-btn:hover:not(:disabled) {
+  background: var(--btn-hover-bg);
+  border-color: var(--champagne);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(52, 72, 60, 0.08);
+}
+
+.editorial-btn:disabled {
+  opacity: 0.72;
+  cursor: default;
+}
+
+.editorial-btn-primary {
+  border-color: rgba(217, 196, 154, 0.85);
+  background: rgba(255, 250, 242, 0.8);
+}
+
+.theme-evening .editorial-btn-primary {
+  background: rgba(34, 47, 58, 0.78);
+  border-color: rgba(230, 207, 158, 0.72);
+}
+
+.editorial-btn-floral .btn-floral-icon {
+  color: var(--ink-primary);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.editorial-btn-floral:hover .btn-floral-icon,
+.editorial-btn-floral.is-blooming .btn-floral-icon {
+  transform: scale(1.16) rotate(-6deg);
+}
+
+.editorial-link-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 300;
+  padding: 0.45rem 0.9rem;
+  cursor: pointer;
+  border-bottom: 1px solid transparent;
+  transition: color 0.25s ease, border-color 0.25s ease;
+}
+
+.editorial-link-btn:hover {
+  color: var(--ink-primary);
+  border-bottom-color: var(--line-accent);
+}
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+}
+
+/* Chapter 03 Bloom Progress Pips & 3D Floating Wish Labels */
+.bloom-progress-bar {
+  margin-top: 0.35rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+  pointer-events: auto;
+}
+
+.bloom-pip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.32rem 0.68rem;
+  min-height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--btn-border);
+  background: var(--btn-bg);
+  color: var(--ink-primary);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 400;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.bloom-pip-btn.is-open {
+  border-color: var(--champagne);
+  background: var(--btn-hover-bg);
+}
+
+.bloom-pip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--dusty-rose);
+  opacity: 0.55;
+  transition: transform 0.3s ease, opacity 0.3s ease, background 0.3s ease;
+}
+
+.bloom-pip-btn.is-open .bloom-pip-dot {
+  opacity: 1;
+  background: var(--champagne);
+  transform: scale(1.2);
+}
+
+.bloom-floating-wish {
+  padding: 0.2rem 0.68rem;
+  white-space: nowrap;
+  font-family: 'Vazirmatn', sans-serif;
+  font-size: 0.84rem;
+  font-weight: 400;
+  color: #34483c;
+  border-bottom: 1px solid rgba(217, 196, 154, 0.88);
+  background: rgba(255, 249, 241, 0.86);
+  backdrop-filter: blur(4px);
+  border-radius: 999px;
+  box-shadow: 0 4px 16px rgba(52, 72, 60, 0.06);
+  animation: wishFloatIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.bloom-floating-wish.is-dark {
+  color: #faf3e8;
+  background: rgba(27, 37, 46, 0.82);
+}
+
+/* Chapter 04 Bouquet Drag Hint & Zoom Controls */
+.bouquet-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+}
+
+.subtle-hint {
+  font-size: 0.8rem;
+  font-weight: 300;
+  color: var(--ink-soft);
+}
+
+.zoom-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.zoom-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--btn-border);
+  background: var(--btn-bg);
+  color: var(--ink-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.25s ease, background 0.25s ease;
+}
+
+.zoom-btn:hover {
+  border-color: var(--champagne);
+  background: var(--btn-hover-bg);
+}
+
+/* Chapter Navigation Dots */
+.chapter-nav {
+  position: fixed;
+  left: max(1.1rem, env(safe-area-inset-left));
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 20;
+  pointer-events: auto;
+}
+
+.chapter-nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.chapter-dot-btn {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.chapter-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink-soft);
+  opacity: 0.45;
+  transition: transform 0.3s ease, opacity 0.3s ease, background 0.3s ease;
+}
+
+.chapter-dot-btn.is-active .chapter-dot {
+  opacity: 1;
+  background: var(--champagne);
+  transform: scale(1.65);
+  box-shadow: 0 0 0 3px rgba(217, 196, 154, 0.24);
+}
+
+.chapter-dot-tooltip {
+  position: absolute;
+  left: 34px;
+  white-space: nowrap;
+  font-size: 0.74rem;
+  font-weight: 300;
+  color: var(--ink-secondary);
+  opacity: 0;
+  transform: translateX(-4px);
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.chapter-dot-btn:hover .chapter-dot-tooltip,
+.chapter-dot-btn:focus-visible .chapter-dot-tooltip {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* Easter Egg Whisper Banner */
+.easter-whisper {
+  position: fixed;
+  top: max(4rem, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  pointer-events: auto;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.52rem 1.2rem;
+  border-radius: 999px;
+  border: 1px solid var(--line-accent);
+  background: var(--btn-hover-bg);
+  color: var(--ink-primary);
+  font-size: 0.86rem;
+  font-weight: 400;
+  max-width: min(90vw, 440px);
+  text-align: center;
+  backdrop-filter: blur(10px);
+  animation: fadeSlideDown 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.easter-whisper p {
+  margin: 0;
+  line-height: 1.65;
+}
+
+.easter-whisper-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--champagne);
+  flex-shrink: 0;
+}
+
+/* Chapter 06 Tactile Paper Letter Modal */
+.letter-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+  background: rgba(35, 48, 40, 0.44);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: fadeIn 0.4s ease forwards;
+}
+
+.letter-paper {
+  position: relative;
+  width: min(92vw, 540px);
+  max-height: min(84dvh, 690px);
+  display: flex;
+  flex-direction: column;
+  padding: clamp(1.5rem, 4vw, 2.6rem) clamp(1.35rem, 4.2vw, 2.5rem);
+  background:
+    linear-gradient(165deg, #fffdf8 0%, #fbf5e9 55%, #f5ebdb 100%);
+  color: #34483c;
+  border: 1px solid rgba(217, 196, 154, 0.85);
+  box-shadow:
+    0 24px 60px rgba(32, 44, 36, 0.2),
+    inset 0 0 0 8px rgba(255, 253, 248, 0.55),
+    inset 0 0 0 9px rgba(217, 196, 154, 0.45);
+  border-radius: 4px;
+  overflow: hidden;
+  animation: letterEmerge 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.letter-botanical-corner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 118px;
+  height: 118px;
+  pointer-events: none;
+}
+
+.letter-close-btn {
+  position: absolute;
+  top: 0.9rem;
+  left: 0.9rem;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid rgba(52, 72, 60, 0.16);
+  background: rgba(255, 253, 248, 0.72);
+  color: #34483c;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+  transition: background 0.25s ease, border-color 0.25s ease;
+}
+
+.letter-close-btn:hover {
+  background: #ffffff;
+  border-color: var(--champagne);
+}
+
+.letter-seal-mark {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1rem;
+  flex-shrink: 0;
+}
+
+.letter-scroll-body {
+  overflow-y: auto;
+  padding-inline: 0.25rem;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(217, 196, 154, 0.7) transparent;
+}
+
+.letter-salutation {
+  margin: 0 0 1.05rem;
+  font-size: clamp(1.2rem, 3vw, 1.38rem);
+  font-weight: 500;
+  color: #2c4034;
+}
+
+.letter-paragraph {
+  margin: 0 0 1rem;
+  font-size: clamp(0.95rem, 2.3vw, 1.06rem);
+  font-weight: 400;
+  line-height: 2.08;
+  color: #3a4f42;
+}
+
+.letter-closing {
+  margin: 1.2rem 0 0.4rem;
+  font-size: clamp(1rem, 2.4vw, 1.12rem);
+  font-weight: 500;
+  color: #2c4034;
+}
+
+.letter-footer {
+  margin-top: 1.35rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid rgba(217, 196, 154, 0.45);
+  display: flex;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Graceful Non-WebGL Fallback Garden */
+.fallback-shell {
+  min-height: 100dvh;
+  width: 100%;
+  background: radial-gradient(circle at 50% 25%, #fffcf6 0%, #f4eadc 100%);
+  color: var(--ink-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3.5rem 1.25rem 2.5rem;
+  overflow-y: auto;
+}
+
+.fallback-shell.theme-evening {
+  background: radial-gradient(circle at 50% 25%, #253340 0%, #17212b 100%);
+}
+
+.fallback-stage {
+  width: min(100%, 580px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.1rem;
+}
+
+.fallback-badge {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+.fallback-botanical-art {
+  width: min(76vw, 310px);
+  height: auto;
+}
+
+.fallback-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.display-name-watermark {
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+}
+
+.fallback-bloom-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.55rem;
+  margin: 0.5rem 0;
+}
+
+.fallback-bloom-btn {
+  min-height: 40px;
+  padding: 0.45rem 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--btn-border);
+  background: var(--btn-bg);
+  color: var(--ink-primary);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.fallback-bloom-btn.is-open {
+  border-color: var(--champagne);
+  background: var(--btn-hover-bg);
+}
+
+.fallback-tag {
+  padding: 0.3rem 1rem;
+  border: 1px solid var(--champagne);
+  font-size: 0.9rem;
+  color: var(--ink-primary);
+}
+
+.fallback-spark-name {
+  margin: 0;
+  font-family: Georgia, serif;
+  letter-spacing: 0.45em;
+  font-size: 1.5rem;
+  color: var(--champagne);
+}
+
+/* Entrance Reveal Animations */
+.anim-reveal-1 {
+  animation: textRise 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-reveal-2 {
+  animation: textRise 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+}
+
+.anim-reveal-3 {
+  animation: textRise 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.32s both;
+}
+
+@keyframes textRise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wishFloatIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fadeSlideDown {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes letterEmerge {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes gentlePulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+/* Mobile Responsive Refinements (360x800, 375x667, 390x844, 430x932) */
+@media (max-width: 767px) {
+  .chapter-nav {
+    left: 50%;
+    top: auto;
+    bottom: max(0.5rem, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+  }
+
+  .chapter-nav-list {
+    flex-direction: row;
+    gap: 0.25rem;
+  }
+
+  .chapter-dot-btn {
+    width: 26px;
+    height: 26px;
+  }
+
+  .chapter-dot-tooltip {
+    display: none;
+  }
+
+  .scene-overlay-split {
+    padding-top: clamp(3.3rem, 7.5vh, 4.4rem);
+    padding-bottom: clamp(2.8rem, 7vh, 3.6rem);
+  }
+
+  .editorial-top-meta {
+    top: max(1.15rem, env(safe-area-inset-top));
+    right: max(1rem, env(safe-area-inset-right));
+    font-size: 0.72rem;
+  }
+
+  .top-controls {
+    top: max(0.95rem, env(safe-area-inset-top));
+    left: max(0.95rem, env(safe-area-inset-left));
+  }
+
+  .icon-control-btn {
+    width: 38px;
+    height: 38px;
+  }
+
+  .editorial-btn {
+    padding: 0.62rem 1.35rem;
+    font-size: 0.9rem;
+  }
+
+  .bloom-pip-btn {
+    padding: 0.26rem 0.56rem;
+    font-size: 0.74rem;
+    min-height: 30px;
+  }
+}
+
+/* Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.05s !important;
+  }
+}
