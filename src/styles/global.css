@@ -347,67 +347,107 @@ body,
   color: var(--ink-soft);
 }
 
-/* Minimalist Haute-Editorial Buttons (fine hairline border, zero generic pill clutter) */
+/* Minimalist Haute-Editorial Controls (whisper-thin champagne hairline, zero blocky rectangles) */
 .editorial-btn {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.6rem;
+  gap: 0.55rem;
   min-height: 44px;
-  padding: 0.56rem 1.55rem;
-  border-radius: 2px;
+  padding: 0.45rem 1.25rem;
   border: none;
   border-bottom: 1px solid var(--line-accent);
-  background: linear-gradient(180deg, transparent 0%, var(--btn-bg) 100%);
+  border-radius: 0;
+  background: radial-gradient(ellipse at center, var(--scrim-color) 0%, transparent 88%);
   color: var(--ink-primary);
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: 0.96rem;
   font-weight: 400;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.015em;
   cursor: pointer;
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-    background 0.35s ease,
     border-color 0.35s ease,
-    letter-spacing 0.35s ease;
+    color 0.35s ease;
 }
 
+.editorial-btn::before,
 .editorial-btn::after {
   content: '';
   position: absolute;
-  inset: 0;
-  border: 1px solid var(--btn-border);
-  opacity: 0.55;
-  pointer-events: none;
-  transition: opacity 0.3s ease, border-color 0.3s ease;
+  bottom: -1px;
+  width: 0;
+  height: 1.5px;
+  background: var(--champagne);
+  transition: width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.editorial-btn::before {
+  left: 50%;
+}
+
+.editorial-btn::after {
+  right: 50%;
 }
 
 .editorial-btn:hover:not(:disabled) {
-  background: var(--btn-hover-bg);
-  border-bottom-color: var(--champagne);
   transform: translateY(-2px);
 }
 
+.editorial-btn:hover:not(:disabled)::before,
 .editorial-btn:hover:not(:disabled)::after {
-  opacity: 0.95;
-  border-color: var(--champagne);
+  width: 50%;
 }
 
 .editorial-btn:disabled {
-  opacity: 0.7;
+  opacity: 0.65;
   cursor: default;
 }
 
 .editorial-btn-primary {
-  background: rgba(255, 250, 242, 0.72);
   border-bottom: 1.5px solid var(--champagne);
+  font-weight: 500;
 }
 
 .theme-evening .editorial-btn-primary {
-  background: rgba(24, 35, 45, 0.66);
-  border-bottom-color: rgba(236, 212, 160, 0.85);
+  border-bottom-color: rgba(238, 214, 162, 0.92);
+}
+
+/* Chapter 03 Five-Petal Blossom Progress & Serene Wish Spotlight */
+.five-petal-cluster {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  pointer-events: auto;
+}
+
+.five-petal-svg {
+  color: var(--ink-soft);
+  transition: transform 0.5s ease;
+}
+
+.bloom-editorial-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.72rem;
+}
+
+.bloom-wish-spotlight {
+  min-height: 1.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bloom-wish-callout {
+  font-size: clamp(1.02rem, 2.5vw, 1.24rem);
+  font-weight: 400;
+  color: var(--ink-primary);
+  padding-bottom: 0.14rem;
+  border-bottom: 1px solid var(--line-accent);
+  animation: wishFloatIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .editorial-btn-floral .btn-floral-icon {

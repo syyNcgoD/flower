@@ -63,6 +63,7 @@ export const App: React.FC = () => {
   // Interactive chapter states
   const [budOpening, setBudOpening] = useState(false);
   const [openedBlooms, setOpenedBlooms] = useState<Record<string, boolean>>({});
+  const [lastOpenedWish, setLastOpenedWish] = useState<string | null>(null);
   const [bouquetRotY, setBouquetRotY] = useState(0);
   const [bouquetTiltX, setBouquetTiltX] = useState(0);
   const [bouquetZoom, setBouquetZoom] = useState(0);
@@ -163,10 +164,12 @@ export const App: React.FC = () => {
 
   const handleBloomTap = useCallback(
     (id: string, index: number, worldPos: THREE.Vector3, color: string) => {
+      const bloomSpec = EXPERIENCE_CONFIG.chapter3.blooms[index];
       setOpenedBlooms((prev) => {
         if (prev[id]) return prev;
         return { ...prev, [id]: true };
       });
+      if (bloomSpec) setLastOpenedWish(bloomSpec.message);
       audio.playBloomChime(index);
       spawnBurst(worldPos, color);
     },
@@ -212,6 +215,7 @@ export const App: React.FC = () => {
   const handleReplay = useCallback(() => {
     setBudOpening(false);
     setOpenedBlooms({});
+    setLastOpenedWish(null);
     setBouquetRotY(0);
     setBouquetTiltX(0);
     setBouquetZoom(0);
@@ -323,9 +327,11 @@ export const App: React.FC = () => {
     setIsDraggingBouquet(false);
   }, []);
 
-  // Automatically shift UI ink to luminous ivory-gold as Chapter 07 glides into starry twilight
+  // Automatically switch UI ink to luminous ivory-gold on deep botanical Chapter 05 gallery & Chapter 07 twilight
   const uiTheme: AtmosphereMode =
-    atmosphere === 'evening' || (chapter === 6 && endingTwilight > 0.42) ? 'evening' : 'day';
+    atmosphere === 'evening' || chapter === 4 || (chapter === 6 && endingTwilight > 0.36)
+      ? 'evening'
+      : 'day';
 
   if (!webglAvailable) {
     return (
@@ -365,7 +371,7 @@ export const App: React.FC = () => {
             antialias: quality.antialias,
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.07,
+            toneMappingExposure: 0.96,
           }}
           onCreated={({ gl }) => {
             setSceneReady(true);
@@ -491,6 +497,7 @@ export const App: React.FC = () => {
         atmosphere={uiTheme}
         budOpening={budOpening}
         openedBlooms={openedBlooms}
+        lastOpenedWish={lastOpenedWish}
         butterflyTriggered={butterflyCount > 0}
         envelopeOpened={envelopeOpened}
         easterWhisper={easterWhisper}

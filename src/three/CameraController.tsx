@@ -11,34 +11,136 @@ interface CameraControllerProps {
   aspect: number;
 }
 
-interface CameraShot {
-  pos: [number, number, number];
+interface ChapterFramingSpec {
+  /** World-space focal center of the subject */
   target: [number, number, number];
-  fov: number;
+  /** Actual bounding width & height of the primary subject in world units */
+  boundsW: number;
+  boundsH: number;
+  /** Depth padding so front-most petals/tag stay comfortably inside frustum */
+  depthMargin: number;
+  /** Vertical fraction of viewport reserved for the 3D subject (leaving clean UI safe areas top & bottom) */
+  safeFracH: number;
+  safeFracW: number;
+  /** Viewing direction angles (elevation in radians above horizon, yaw in radians) */
+  elevation: number;
+  yaw: number;
+  fovDesktop: number;
+  fovMobile: number;
   orbitSpeed: number;
   orbitAmp: number;
 }
 
-// Carefully composed landscape desktop framing
-const DESKTOP_SHOTS: Record<ChapterId, CameraShot> = {
-  0: { pos: [0.0, 0.88, 4.15], target: [0.0, 0.28, 0.0], fov: 36, orbitSpeed: 0.14, orbitAmp: 0.16 },
-  1: { pos: [0.15, 1.48, 5.45], target: [0.0, 0.42, -0.2], fov: 40, orbitSpeed: 0.16, orbitAmp: 0.42 },
-  2: { pos: [0.0, 1.62, 6.25], target: [0.0, 0.44, 0.05], fov: 40, orbitSpeed: 0.1, orbitAmp: 0.14 },
-  3: { pos: [0.0, 1.18, 5.75], target: [0.0, 0.46, 0.0], fov: 35, orbitSpeed: 0.0, orbitAmp: 0.0 },
-  4: { pos: [0.0, 1.12, 5.65], target: [0.0, 0.74, 0.0], fov: 38, orbitSpeed: 0.12, orbitAmp: 0.18 },
-  5: { pos: [0.0, 1.05, 4.55], target: [0.0, 0.56, 0.0], fov: 37, orbitSpeed: 0.11, orbitAmp: 0.15 },
-  6: { pos: [0.0, 1.62, 6.2], target: [0.0, 0.58, -0.2], fov: 42, orbitSpeed: 0.1, orbitAmp: 0.42 },
-};
-
-// Dedicated portrait mobile framing (calibrated for 360x800, 375x667, 390x844, 430x932)
-const MOBILE_SHOTS: Record<ChapterId, CameraShot> = {
-  0: { pos: [0.0, 0.82, 5.45], target: [0.0, 0.24, 0.0], fov: 40, orbitSpeed: 0.14, orbitAmp: 0.12 },
-  1: { pos: [0.0, 1.45, 7.15], target: [0.0, 0.36, -0.2], fov: 44, orbitSpeed: 0.15, orbitAmp: 0.28 },
-  2: { pos: [0.0, 1.68, 8.65], target: [0.0, 0.42, 0.05], fov: 44, orbitSpeed: 0.1, orbitAmp: 0.1 },
-  3: { pos: [0.0, 1.14, 7.25], target: [0.0, 0.44, 0.0], fov: 40, orbitSpeed: 0.0, orbitAmp: 0.0 },
-  4: { pos: [0.0, 1.05, 8.45], target: [0.0, 0.68, 0.0], fov: 42, orbitSpeed: 0.11, orbitAmp: 0.14 },
-  5: { pos: [0.0, 0.98, 6.15], target: [0.0, 0.52, 0.0], fov: 41, orbitSpeed: 0.1, orbitAmp: 0.12 },
-  6: { pos: [0.0, 1.58, 7.75], target: [0.0, 0.58, -0.2], fov: 45, orbitSpeed: 0.09, orbitAmp: 0.28 },
+/**
+ * Physically derived camera framing per chapter using actual 3D subject bounds,
+ * viewport aspect ratio, and reserved top/bottom UI safe zones (zero cropping or text overlap!).
+ */
+const CHAPTER_FRAMING: Record<ChapterId, ChapterFramingSpec> = {
+  // Ch 01: Macro conservatory rosebud & mossy ledge
+  0: {
+    target: [0.0, 0.14, 0.0],
+    boundsW: 2.35,
+    boundsH: 1.65,
+    depthMargin: 0.75,
+    safeFracH: 0.56,
+    safeFracW: 0.84,
+    elevation: 0.17,
+    yaw: 0.04,
+    fovDesktop: 35,
+    fovMobile: 40,
+    orbitSpeed: 0.14,
+    orbitAmp: 0.14,
+  },
+  // Ch 02: Sunlit secret garden path & receding sanctuary hedges
+  1: {
+    target: [0.0, 0.25, -0.35],
+    boundsW: 4.2,
+    boundsH: 2.25,
+    depthMargin: 1.15,
+    safeFracH: 0.62,
+    safeFracW: 0.88,
+    elevation: 0.2,
+    yaw: 0.03,
+    fovDesktop: 39,
+    fovMobile: 44,
+    orbitSpeed: 0.15,
+    orbitAmp: 0.34,
+  },
+  // Ch 03: Staggered botanical clearing with 5 interactive flower buds
+  2: {
+    target: [0.0, 0.28, 0.05],
+    boundsW: 4.15,
+    boundsH: 1.95,
+    depthMargin: 0.95,
+    safeFracH: 0.56,
+    safeFracW: 0.88,
+    elevation: 0.22,
+    yaw: 0.0,
+    fovDesktop: 38,
+    fovMobile: 43,
+    orbitSpeed: 0.1,
+    orbitAmp: 0.14,
+  },
+  // Ch 04: Couture Parisian Bouquet (exact bounds -> top lavender to bottom silk tails always inside safe frame!)
+  3: {
+    target: [0.0, 0.18, 0.0],
+    boundsW: 1.75,
+    boundsH: 2.18,
+    depthMargin: 0.65,
+    safeFracH: 0.55,
+    safeFracW: 0.82,
+    elevation: 0.14,
+    yaw: 0.06,
+    fovDesktop: 34,
+    fovMobile: 39,
+    orbitSpeed: 0.0,
+    orbitAmp: 0.0,
+  },
+  // Ch 05: Crisp 3D Floral ATENA Sculpture (guaranteed full 5-letter fit even on 360px portrait phones!)
+  4: {
+    target: [0.0, 0.52, 0.0],
+    boundsW: 3.9,
+    boundsH: 1.15,
+    depthMargin: 0.55,
+    safeFracH: 0.52,
+    safeFracW: 0.86,
+    elevation: 0.04,
+    yaw: 0.0,
+    fovDesktop: 36,
+    fovMobile: 42,
+    orbitSpeed: 0.12,
+    orbitAmp: 0.12,
+  },
+  // Ch 06: Three-quarter elevated stationery desk & thick wax-sealed cotton envelope
+  5: {
+    target: [0.0, 0.04, 0.05],
+    boundsW: 2.65,
+    boundsH: 1.75,
+    depthMargin: 0.75,
+    safeFracH: 0.56,
+    safeFracW: 0.84,
+    elevation: 0.62,
+    yaw: -0.22,
+    fovDesktop: 35,
+    fovMobile: 40,
+    orbitSpeed: 0.1,
+    orbitAmp: 0.14,
+  },
+  // Ch 07: Golden-hour to starry midnight meadow & ATENA constellation
+  6: {
+    target: [0.0, 0.45, -0.35],
+    boundsW: 4.5,
+    boundsH: 2.55,
+    depthMargin: 1.15,
+    safeFracH: 0.62,
+    safeFracW: 0.88,
+    elevation: 0.18,
+    yaw: 0.0,
+    fovDesktop: 40,
+    fovMobile: 45,
+    orbitSpeed: 0.09,
+    orbitAmp: 0.32,
+  },
 };
 
 export const CameraController: React.FC<CameraControllerProps> = ({
@@ -51,11 +153,10 @@ export const CameraController: React.FC<CameraControllerProps> = ({
   const { camera } = useThree();
   const pointer = useRef({ x: 0, y: 0 });
   const smoothPointer = useRef({ x: 0, y: 0 });
-  const lookTarget = useRef(new THREE.Vector3(0, 0.28, 0));
-  const desiredPos = useRef(new THREE.Vector3(0, 0.88, 4.15));
-  const desiredTarget = useRef(new THREE.Vector3(0, 0.28, 0));
+  const lookTarget = useRef(new THREE.Vector3(0, 0.14, 0));
+  const desiredPos = useRef(new THREE.Vector3(0, 0.85, 4.6));
+  const desiredTarget = useRef(new THREE.Vector3(0, 0.14, 0));
 
-  // Smooth curved camera glide impulse on chapter transitions
   const prevChapter = useRef<ChapterId>(chapter);
   const transitionArc = useRef(0);
   const transitionDir = useRef(1);
@@ -83,14 +184,19 @@ export const CameraController: React.FC<CameraControllerProps> = ({
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
+    const spec = CHAPTER_FRAMING[chapter];
     const isPortrait = aspect < 0.85;
-    const shot = isPortrait ? MOBILE_SHOTS[chapter] : DESKTOP_SHOTS[chapter];
+    const targetFov = isPortrait ? spec.fovMobile : spec.fovDesktop;
+    const fovRad = THREE.MathUtils.degToRad(targetFov);
+    const tanHalfFov = Math.tan(fovRad * 0.5);
 
-    // Fine aspect adjustment for extra-narrow phones (360x800) or tablets (768x1024)
-    const extraNarrowPull = isPortrait && aspect < 0.5 ? (0.5 - aspect) * 6.5 : 0;
+    // Exact bounding-box camera distance so both width and height fit cleanly within safe viewport margins
+    const distV = (spec.boundsH * 0.5) / (tanHalfFov * spec.safeFracH);
+    const distH = (spec.boundsW * 0.5) / (tanHalfFov * Math.max(0.35, aspect) * spec.safeFracW);
+    const baseDist = Math.max(distV, distH) + spec.depthMargin;
     const zoomOffset = chapter === 3 ? bouquetZoom : 0;
+    const dist = Math.max(2.6, baseDist + zoomOffset);
 
-    // Decay curved spline transition arc smoothly
     transitionArc.current = Math.max(0, transitionArc.current - dt * 1.15);
     const arcWave = Math.sin(transitionArc.current * Math.PI);
 
@@ -105,23 +211,27 @@ export const CameraController: React.FC<CameraControllerProps> = ({
       1 - Math.exp(-dt * 3.5)
     );
 
-    const parallaxFactor = reducedMotion ? 0 : chapter === 3 ? 0.06 : isMobile ? 0.12 : 0.24;
-    const orbitX =
-      reducedMotion || !shot.orbitAmp
+    const parallax = reducedMotion ? 0 : chapter === 3 ? 0.05 : isMobile ? 0.1 : 0.22;
+    const orbitYaw =
+      reducedMotion || !spec.orbitAmp
         ? 0
-        : Math.sin(t * shot.orbitSpeed) * shot.orbitAmp;
-    const breatheY = reducedMotion ? 0 : Math.sin(t * 0.52) * 0.038;
+        : Math.sin(t * spec.orbitSpeed) * spec.orbitAmp * 0.14;
+    const breatheY = reducedMotion ? 0 : Math.sin(t * 0.5) * 0.03;
+
+    const totalYaw = spec.yaw + orbitYaw + smoothPointer.current.x * parallax * 0.16;
+    const horizDist = Math.cos(spec.elevation) * dist;
+    const vertOffset = Math.sin(spec.elevation) * dist;
 
     desiredPos.current.set(
-      shot.pos[0] + orbitX + smoothPointer.current.x * parallaxFactor + arcWave * 0.52 * transitionDir.current,
-      shot.pos[1] + breatheY - smoothPointer.current.y * parallaxFactor * 0.45 + arcWave * 0.16,
-      shot.pos[2] + extraNarrowPull + zoomOffset - arcWave * 0.35
+      spec.target[0] + Math.sin(totalYaw) * horizDist + arcWave * 0.45 * transitionDir.current,
+      spec.target[1] + vertOffset + breatheY - smoothPointer.current.y * parallax * 0.35 + arcWave * 0.14,
+      spec.target[2] + Math.cos(totalYaw) * horizDist - arcWave * 0.3
     );
 
     desiredTarget.current.set(
-      shot.target[0] + smoothPointer.current.x * parallaxFactor * 0.16,
-      shot.target[1],
-      shot.target[2]
+      spec.target[0] + smoothPointer.current.x * parallax * 0.12,
+      spec.target[1],
+      spec.target[2]
     );
 
     const lerpRate = reducedMotion ? 1 - Math.exp(-dt * 8) : 1 - Math.exp(-dt * 2.8);
@@ -130,8 +240,8 @@ export const CameraController: React.FC<CameraControllerProps> = ({
     camera.lookAt(lookTarget.current);
 
     if (camera instanceof THREE.PerspectiveCamera) {
-      if (Math.abs(camera.fov - shot.fov) > 0.05) {
-        camera.fov = THREE.MathUtils.lerp(camera.fov, shot.fov, lerpRate);
+      if (Math.abs(camera.fov - targetFov) > 0.05) {
+        camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, lerpRate);
         camera.updateProjectionMatrix();
       }
     }

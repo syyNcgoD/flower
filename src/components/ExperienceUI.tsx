@@ -7,6 +7,7 @@ interface ExperienceUIProps {
   atmosphere: AtmosphereMode;
   budOpening: boolean;
   openedBlooms: Record<string, boolean>;
+  lastOpenedWish: string | null;
   butterflyTriggered: boolean;
   envelopeOpened: boolean;
   easterWhisper: string | null;
@@ -22,11 +23,68 @@ interface ExperienceUIProps {
   onReplay: () => void;
 }
 
+/**
+ * Delicate 5-petal botanical blossom progress indicator for Chapter 03.
+ * Each petal illuminates in blush-gold as the visitor blooms each of the 5 flowers.
+ */
+const FivePetalProgress: React.FC<{
+  openedBlooms: Record<string, boolean>;
+  onSelect: (id: string, index: number) => void;
+}> = ({ openedBlooms, onSelect }) => {
+  const blooms = EXPERIENCE_CONFIG.chapter3.blooms;
+  return (
+    <div className="five-petal-cluster" role="group" aria-label="پیشرفت شکفتن پنج گل">
+      <svg className="five-petal-svg" width="42" height="42" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        {blooms.map((b, i) => {
+          const isOpen = !!openedBlooms[b.id];
+          const angle = i * 72 - 90;
+          return (
+            <g key={b.id} transform={`translate(32 32) rotate(${angle})`}>
+              <ellipse
+                cx="14"
+                cy="0"
+                rx="10"
+                ry="5.6"
+                fill={isOpen ? '#E5A8BC' : 'transparent'}
+                fillOpacity={isOpen ? 0.85 : 0}
+                stroke={isOpen ? '#D9C49A' : 'currentColor'}
+                strokeOpacity={isOpen ? 1 : 0.35}
+                strokeWidth="1.2"
+              />
+            </g>
+          );
+        })}
+        <circle cx="32" cy="32" r="4" fill="#D9C49A" />
+      </svg>
+
+      <div className="bloom-editorial-list">
+        {blooms.map((bloom, idx) => {
+          const isOpen = !!openedBlooms[bloom.id];
+          return (
+            <button
+              key={bloom.id}
+              type="button"
+              className={`bloom-pip-btn ${isOpen ? 'is-open' : ''}`}
+              onClick={() => onSelect(bloom.id, idx)}
+              aria-pressed={isOpen}
+              aria-label={isOpen ? bloom.message : `باز کردن گل ${idx + 1}`}
+            >
+              <span className="bloom-pip-dot" />
+              <span className="bloom-pip-text">{isOpen ? bloom.message : '···'}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
 export const ExperienceUI: React.FC<ExperienceUIProps> = ({
   chapter,
   atmosphere,
   budOpening,
   openedBlooms,
+  lastOpenedWish,
   butterflyTriggered,
   envelopeOpened,
   easterWhisper,
@@ -46,14 +104,12 @@ export const ExperienceUI: React.FC<ExperienceUIProps> = ({
 
   return (
     <div className={`ui-layer theme-${atmosphere} chapter-${chapter}`} dir="rtl">
-      {/* Subtle chapter index header */}
       <header className="editorial-top-meta" aria-hidden="true">
         <span className="chapter-code">{EXPERIENCE_CONFIG.chapters[chapter].code}</span>
         <span className="chapter-hairline" />
         <span className="chapter-label">{EXPERIENCE_CONFIG.chapters[chapter].titleFa}</span>
       </header>
 
-      {/* Subtle Easter Egg whisper overlay */}
       {easterWhisper && (
         <aside
           className="easter-whisper"
@@ -88,23 +144,20 @@ export const ExperienceUI: React.FC<ExperienceUIProps> = ({
               onClick={onStartJourney}
               disabled={budOpening}
             >
-              <svg className="btn-floral-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <svg className="btn-floral-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path
-                  className="petal-center"
                   d="M12 4 C14.6 7.4, 15 11.4, 12 14.4 C9 11.4, 9.4 7.4, 12 4 Z"
                   fill="currentColor"
-                  fillOpacity="0.32"
+                  fillOpacity="0.28"
                   stroke="currentColor"
                   strokeWidth="1.2"
                 />
                 <path
-                  className="petal-left"
                   d="M12 14.4 C8 13, 6 9.5, 7.2 6.5 C9.4 7.8, 11 10.6, 12 14.4 Z"
                   stroke="currentColor"
                   strokeWidth="1.1"
                 />
                 <path
-                  className="petal-right"
                   d="M12 14.4 C16 13, 18 9.5, 16.8 6.5 C14.6 7.8, 13 10.6, 12 14.4 Z"
                   stroke="currentColor"
                   strokeWidth="1.1"
@@ -149,30 +202,24 @@ export const ExperienceUI: React.FC<ExperienceUIProps> = ({
               {EXPERIENCE_CONFIG.chapter3.prompt}
             </h2>
 
-            {/* Accessible interactive bloom dots & wish readouts */}
-            <div className="bloom-progress-bar anim-reveal-2" role="group" aria-label="گل‌های شکفتنی">
-              {EXPERIENCE_CONFIG.chapter3.blooms.map((bloom, idx) => {
-                const isOpen = !!openedBlooms[bloom.id];
-                return (
-                  <button
-                    key={bloom.id}
-                    type="button"
-                    className={`bloom-pip-btn ${isOpen ? 'is-open' : ''}`}
-                    onClick={() => onBloomTriggerById(bloom.id, idx)}
-                    aria-pressed={isOpen}
-                    aria-label={isOpen ? bloom.message : `باز کردن گل ${idx + 1}`}
-                  >
-                    <span className="bloom-pip-dot" />
-                    {isOpen && <span className="bloom-pip-text">{bloom.message}</span>}
-                  </button>
-                );
-              })}
+            {/* Serene integrated Persian wish reveal (zero overlapping boxes over 3D blooms!) */}
+            <div className="bloom-wish-spotlight" aria-live="polite">
+              {lastOpenedWish && (
+                <span key={lastOpenedWish} className="bloom-wish-callout">
+                  {lastOpenedWish}
+                </span>
+              )}
             </div>
+
+            <FivePetalProgress
+              openedBlooms={openedBlooms}
+              onSelect={onBloomTriggerById}
+            />
           </div>
 
           <div className="copy-band copy-band-bottom">
             <div className="action-row">
-              {allBloomsOpen && (
+              {allBloomsOpen ? (
                 <button
                   type="button"
                   className="editorial-btn editorial-btn-primary anim-reveal-1"
@@ -180,8 +227,7 @@ export const ExperienceUI: React.FC<ExperienceUIProps> = ({
                 >
                   <span>{EXPERIENCE_CONFIG.chapter3.completionCta}</span>
                 </button>
-              )}
-              {!allBloomsOpen && (
+              ) : (
                 <button
                   type="button"
                   className="editorial-link-btn"
@@ -241,7 +287,7 @@ export const ExperienceUI: React.FC<ExperienceUIProps> = ({
         </section>
       )}
 
-      {/* CHAPTER 05 — A Little Butterfly Surprise */}
+      {/* CHAPTER 05 — 3D Floral ATENA Sculpture */}
       {chapter === 4 && (
         <section className="scene-overlay scene-overlay-split" key="ch-4">
           <div className="copy-band copy-band-top">

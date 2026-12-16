@@ -21,46 +21,53 @@ interface BouquetFlowerSpec {
   color?: string;
   accentColor?: string;
   delay: number;
+  dew?: boolean;
 }
 
-// Haute-couture Parisian florist hierarchy:
-// Every stem converges neatly inside the open-front paper waist, and every bloom rises proudly ABOVE the wrap collar (zero clipping!)
+/**
+ * Professionally proportioned florist-dome composition:
+ * - Central hero English blush rose surrounded by balanced tiers of cupped peonies,
+ *   ivory tulips, delicate golden daisies, lavender spires, airy baby's-breath, and eucalyptus.
+ * - Every stem converges tightly inside the waist; every bloom sits cleanly above the front V-collar.
+ */
 const BOUQUET_COMPOSITION: BouquetFlowerSpec[] = [
-  // Outer silver-dollar eucalyptus crown framing the tall back collar
-  { species: 'eucalyptus', pos: [-0.05, -0.28, -0.07], rot: [-0.22, 0.32, 0.56], scale: 1.02, stemHeight: 1.58, stemBend: [-0.14, -0.04], delay: 0.0 },
-  { species: 'eucalyptus', pos: [0.05, -0.28, -0.07], rot: [-0.22, -0.35, -0.56], scale: 1.02, stemHeight: 1.56, stemBend: [0.14, -0.04], delay: 0.04 },
-  { species: 'eucalyptus', pos: [0.0, -0.26, -0.11], rot: [-0.34, 0.06, 0.04], scale: 1.08, stemHeight: 1.64, stemBend: [0.03, -0.1], delay: 0.08 },
-  { species: 'eucalyptus', pos: [-0.08, -0.28, 0.02], rot: [0.16, 0.72, 0.62], scale: 0.92, stemHeight: 1.38, stemBend: [-0.1, 0.05], delay: 0.12 },
-  { species: 'eucalyptus', pos: [0.08, -0.28, 0.02], rot: [0.16, -0.72, -0.62], scale: 0.92, stemHeight: 1.38, stemBend: [0.1, 0.05], delay: 0.16 },
+  // Back & outer silver-dollar eucalyptus foliage frame
+  { species: 'eucalyptus', pos: [-0.04, -0.34, -0.06], rot: [-0.2, 0.3, 0.5], scale: 0.9, stemHeight: 1.42, stemBend: [-0.14, -0.04], delay: 0.0 },
+  { species: 'eucalyptus', pos: [0.04, -0.34, -0.06], rot: [-0.2, -0.34, -0.5], scale: 0.9, stemHeight: 1.4, stemBend: [0.14, -0.04], delay: 0.04 },
+  { species: 'eucalyptus', pos: [0.0, -0.32, -0.09], rot: [-0.3, 0.05, 0.04], scale: 0.96, stemHeight: 1.48, stemBend: [0.03, -0.1], delay: 0.08 },
+  { species: 'eucalyptus', pos: [-0.06, -0.34, 0.01], rot: [0.14, 0.65, 0.56], scale: 0.82, stemHeight: 1.24, stemBend: [-0.1, 0.04], delay: 0.12 },
+  { species: 'eucalyptus', pos: [0.06, -0.34, 0.01], rot: [0.14, -0.65, -0.56], scale: 0.82, stemHeight: 1.24, stemBend: [0.1, 0.04], delay: 0.16 },
 
-  // Airy gypsophila (baby's breath) pearl accents
-  { species: 'gypsophila', pos: [-0.04, -0.24, 0.02], rot: [0.22, 0.4, 0.38], scale: 0.96, stemHeight: 1.46, stemBend: [-0.08, 0.03], delay: 0.18 },
-  { species: 'gypsophila', pos: [0.05, -0.24, 0.02], rot: [0.2, -0.45, -0.38], scale: 0.96, stemHeight: 1.44, stemBend: [0.08, 0.03], delay: 0.21 },
+  // Airy gypsophila (baby's breath) filler softening gaps between hero blooms
+  { species: 'gypsophila', pos: [-0.04, -0.3, 0.02], rot: [0.22, 0.4, 0.36], scale: 0.88, stemHeight: 1.32, stemBend: [-0.07, 0.03], delay: 0.18 },
+  { species: 'gypsophila', pos: [0.04, -0.3, 0.02], rot: [0.2, -0.45, -0.36], scale: 0.88, stemHeight: 1.32, stemBend: [0.07, 0.03], delay: 0.21 },
+  { species: 'gypsophila', pos: [0.0, -0.28, -0.04], rot: [-0.12, 0.15, 0.12], scale: 0.86, stemHeight: 1.38, stemBend: [-0.02, -0.04], delay: 0.23 },
 
-  // Fragrant lavender spires adding vertical rhythm
-  { species: 'lavender', pos: [-0.05, -0.24, -0.07], rot: [-0.18, 0.35, 0.32], scale: 1.02, stemHeight: 1.56, stemBend: [-0.06, -0.04], delay: 0.23 },
-  { species: 'lavender', pos: [0.06, -0.24, -0.07], rot: [-0.16, -0.42, -0.34], scale: 1.0, stemHeight: 1.58, stemBend: [0.07, -0.04], delay: 0.26 },
-  { species: 'lavender', pos: [-0.01, -0.22, -0.1], rot: [-0.26, 0.12, 0.08], scale: 1.06, stemHeight: 1.62, stemBend: [-0.02, -0.06], delay: 0.29 },
+  // Fragrant lavender spires adding refined vertical rhythm
+  { species: 'lavender', pos: [-0.04, -0.28, -0.06], rot: [-0.18, 0.35, 0.3], scale: 0.9, stemHeight: 1.4, stemBend: [-0.06, -0.04], delay: 0.25 },
+  { species: 'lavender', pos: [0.05, -0.28, -0.06], rot: [-0.16, -0.4, -0.32], scale: 0.88, stemHeight: 1.42, stemBend: [0.06, -0.04], delay: 0.28 },
+  { species: 'lavender', pos: [-0.01, -0.26, -0.08], rot: [-0.24, 0.12, 0.07], scale: 0.94, stemHeight: 1.46, stemBend: [-0.02, -0.05], delay: 0.31 },
+  { species: 'lavender', pos: [0.06, -0.3, -0.01], rot: [0.08, -0.75, -0.42], scale: 0.84, stemHeight: 1.3, stemBend: [0.06, 0.02], delay: 0.33 },
 
-  // Silky ivory & blush-tipped tulips framing the upper crown
-  { species: 'tulip', pos: [-0.04, -0.22, -0.01], rot: [0.1, 0.3, 0.32], headTilt: [0.24, 0, 0], scale: 1.02, stemHeight: 1.42, stemBend: [-0.06, 0.03], color: '#FFFDF8', accentColor: '#F1D4DD', delay: 0.33 },
-  { species: 'tulip', pos: [0.04, -0.22, -0.01], rot: [0.1, -0.4, -0.32], headTilt: [0.24, 0, 0], scale: 1.04, stemHeight: 1.44, stemBend: [0.06, 0.02], color: '#FFFBF5', accentColor: '#EAC7D3', delay: 0.37 },
-  { species: 'tulip', pos: [0.0, -0.2, -0.06], rot: [-0.14, 0.18, 0.03], headTilt: [0.2, 0, 0], scale: 1.08, stemHeight: 1.52, stemBend: [-0.02, -0.04], color: '#FFFDF9', accentColor: '#F0D5DE', delay: 0.41 },
-  { species: 'tulip', pos: [-0.07, -0.26, 0.05], rot: [0.3, 0.48, 0.44], headTilt: [0.28, 0, 0], scale: 0.94, stemHeight: 1.32, stemBend: [-0.06, 0.04], color: '#FAF0F3', accentColor: '#E3A9BC', delay: 0.45 },
-  { species: 'tulip', pos: [0.07, -0.26, 0.05], rot: [0.28, -0.48, -0.44], headTilt: [0.28, 0, 0], scale: 0.94, stemHeight: 1.32, stemBend: [0.06, 0.04], color: '#FFFDF8', accentColor: '#F2DCC6', delay: 0.48 },
+  // Silky ivory & blush-tipped tulips framing the mid-upper crown
+  { species: 'tulip', pos: [-0.04, -0.28, -0.01], rot: [0.1, 0.3, 0.28], headTilt: [0.22, 0, 0], scale: 0.86, stemHeight: 1.28, stemBend: [-0.05, 0.02], color: '#FCF4E9', accentColor: '#E29CB2', delay: 0.36 },
+  { species: 'tulip', pos: [0.04, -0.28, -0.01], rot: [0.1, -0.38, -0.28], headTilt: [0.22, 0, 0], scale: 0.88, stemHeight: 1.3, stemBend: [0.05, 0.02], color: '#FAF0E6', accentColor: '#DC92AA', delay: 0.4 },
+  { species: 'tulip', pos: [0.0, -0.26, -0.05], rot: [-0.12, 0.16, 0.03], headTilt: [0.18, 0, 0], scale: 0.92, stemHeight: 1.36, stemBend: [-0.02, -0.04], color: '#FFFBF4', accentColor: '#E4A3B8', delay: 0.44 },
+  { species: 'tulip', pos: [-0.06, -0.3, 0.04], rot: [0.28, 0.46, 0.4], headTilt: [0.26, 0, 0], scale: 0.82, stemHeight: 1.18, stemBend: [-0.05, 0.04], color: '#F6E4EA', accentColor: '#D689A2', delay: 0.47 },
+  { species: 'tulip', pos: [0.06, -0.3, 0.04], rot: [0.26, -0.46, -0.4], headTilt: [0.26, 0, 0], scale: 0.82, stemHeight: 1.18, stemBend: [0.05, 0.04], color: '#FCF5EB', accentColor: '#E6B89C', delay: 0.5 },
 
-  // Hero English Garden Roses & Velvety Peonies forming the rich sculptural heart
-  { species: 'rose', pos: [0.0, -0.22, 0.03], rot: [0.2, 0.12, -0.02], headTilt: [0.32, 0, 0], scale: 1.2, stemHeight: 1.3, stemBend: [0.02, 0.02], color: '#F2BFD0', accentColor: '#C8718E', delay: 0.52 },
-  { species: 'peony', pos: [-0.05, -0.24, 0.06], rot: [0.34, 0.32, 0.28], headTilt: [0.36, 0, 0], scale: 1.12, stemHeight: 1.24, stemBend: [-0.04, 0.04], color: '#F8D7E1', accentColor: '#D689A3', delay: 0.56 },
-  { species: 'peony', pos: [0.05, -0.24, 0.06], rot: [0.32, -0.32, -0.28], headTilt: [0.36, 0, 0], scale: 1.12, stemHeight: 1.24, stemBend: [0.04, 0.04], color: '#EEB7C8', accentColor: '#CA7A94', delay: 0.6 },
-  { species: 'rose', pos: [-0.04, -0.2, -0.04], rot: [-0.04, 0.72, 0.22], headTilt: [0.24, 0, 0], scale: 1.06, stemHeight: 1.4, stemBend: [-0.03, -0.03], color: '#F5CBD8', accentColor: '#D0819B', delay: 0.64 },
-  { species: 'rose', pos: [0.04, -0.2, -0.04], rot: [-0.06, -0.62, -0.22], headTilt: [0.24, 0, 0], scale: 1.06, stemHeight: 1.41, stemBend: [0.03, -0.03], color: '#FAE0E8', accentColor: '#DC97AE', delay: 0.68 },
+  // CENTRAL FOCAL ENGLISH GARDEN ROSE + supporting velvety blush peonies
+  { species: 'rose', pos: [0.0, -0.26, 0.03], rot: [0.2, 0.1, -0.02], headTilt: [0.3, 0, 0], scale: 0.96, stemHeight: 1.2, stemBend: [0.02, 0.02], color: '#E8A4BA', accentColor: '#B35374', delay: 0.53, dew: true },
+  { species: 'peony', pos: [-0.05, -0.28, 0.05], rot: [0.32, 0.3, 0.26], headTilt: [0.34, 0, 0], scale: 0.88, stemHeight: 1.12, stemBend: [-0.04, 0.04], color: '#F1BDD0', accentColor: '#C46C8A', delay: 0.57 },
+  { species: 'peony', pos: [0.05, -0.28, 0.05], rot: [0.3, -0.3, -0.26], headTilt: [0.34, 0, 0], scale: 0.88, stemHeight: 1.12, stemBend: [0.04, 0.04], color: '#E69FB6', accentColor: '#B85B7B', delay: 0.61 },
+  { species: 'rose', pos: [-0.03, -0.26, -0.03], rot: [-0.04, 0.72, 0.2], headTilt: [0.22, 0, 0], scale: 0.86, stemHeight: 1.28, stemBend: [-0.03, -0.03], color: '#EDB3C6', accentColor: '#BE6483', delay: 0.65 },
+  { species: 'rose', pos: [0.04, -0.26, -0.03], rot: [-0.06, -0.62, -0.2], headTilt: [0.22, 0, 0], scale: 0.86, stemHeight: 1.28, stemBend: [0.03, -0.03], color: '#F4C9D7', accentColor: '#CA7492', delay: 0.69 },
 
-  // Dainty golden-spiral daisies perched cleanly ABOVE the open front wrap rim (zero clipping!)
-  { species: 'daisy', pos: [-0.03, -0.24, 0.09], rot: [0.46, 0.14, 0.2], headTilt: [0.42, 0, 0], scale: 0.86, stemHeight: 1.22, stemBend: [-0.02, 0.05], delay: 0.72 },
-  { species: 'daisy', pos: [0.04, -0.24, 0.09], rot: [0.44, -0.18, -0.2], headTilt: [0.42, 0, 0], scale: 0.84, stemHeight: 1.21, stemBend: [0.02, 0.05], delay: 0.75 },
-  { species: 'daisy', pos: [-0.07, -0.24, 0.0], rot: [0.16, 0.6, 0.48], headTilt: [0.3, 0, 0], scale: 0.84, stemHeight: 1.28, stemBend: [-0.06, 0.01], delay: 0.78 },
-  { species: 'daisy', pos: [0.07, -0.24, 0.0], rot: [0.14, -0.65, -0.48], headTilt: [0.3, 0, 0], scale: 0.84, stemHeight: 1.28, stemBend: [0.06, 0.01], delay: 0.81 },
+  // Dainty golden-spiral daisies perched cleanly above the front V-collar
+  { species: 'daisy', pos: [-0.02, -0.28, 0.08], rot: [0.46, 0.12, 0.2], headTilt: [0.42, 0, 0], scale: 0.74, stemHeight: 1.1, stemBend: [-0.02, 0.05], delay: 0.72 },
+  { species: 'daisy', pos: [0.03, -0.28, 0.08], rot: [0.44, -0.16, -0.2], headTilt: [0.42, 0, 0], scale: 0.72, stemHeight: 1.09, stemBend: [0.02, 0.05], delay: 0.75 },
+  { species: 'daisy', pos: [-0.06, -0.28, 0.0], rot: [0.16, 0.58, 0.44], headTilt: [0.28, 0, 0], scale: 0.72, stemHeight: 1.16, stemBend: [-0.05, 0.01], delay: 0.78 },
+  { species: 'daisy', pos: [0.06, -0.28, 0.0], rot: [0.14, -0.62, -0.44], headTilt: [0.28, 0, 0], scale: 0.72, stemHeight: 1.16, stemBend: [0.05, 0.01], delay: 0.81 },
 ];
 
 function createGiftTagTexture(text: string): THREE.CanvasTexture {
@@ -77,23 +84,25 @@ function createGiftTagTexture(text: string): THREE.CanvasTexture {
       ctx.fillRect(Math.random() * 512, Math.random() * 256, 2, 2);
     }
 
-    ctx.strokeStyle = '#D9C49A';
+    ctx.strokeStyle = '#CFAE7A';
     ctx.lineWidth = 4;
     ctx.strokeRect(18, 18, 476, 220);
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(26, 26, 460, 204);
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(27, 27, 458, 202);
 
+    // Brass eyelet hole on left
     ctx.beginPath();
     ctx.arc(54, 128, 10, 0, Math.PI * 2);
-    ctx.fillStyle = '#E5D8C2';
+    ctx.fillStyle = '#E3D5BD';
     ctx.fill();
-    ctx.strokeStyle = '#C3A878';
+    ctx.strokeStyle = '#BC9F6B';
     ctx.lineWidth = 3;
     ctx.stroke();
 
+    // Small embossed floral emblem on right
     ctx.save();
     ctx.translate(432, 128);
-    ctx.fillStyle = '#E8B7C5';
+    ctx.fillStyle = '#E1A4B8';
     for (let i = 0; i < 5; i++) {
       ctx.rotate((Math.PI * 2) / 5);
       ctx.beginPath();
@@ -102,13 +111,13 @@ function createGiftTagTexture(text: string): THREE.CanvasTexture {
     }
     ctx.beginPath();
     ctx.arc(0, 0, 5, 0, Math.PI * 2);
-    ctx.fillStyle = '#D9C49A';
+    ctx.fillStyle = '#D2B582';
     ctx.fill();
     ctx.restore();
 
     ctx.direction = 'rtl';
-    ctx.fillStyle = '#34483C';
-    ctx.font = '500 62px "Vazirmatn", "Tahoma", sans-serif';
+    ctx.fillStyle = '#2B3E33';
+    ctx.font = '500 64px "Vazirmatn", "Tahoma", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, 256, 134);
@@ -117,6 +126,24 @@ function createGiftTagTexture(text: string): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createSoftShadowTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const g = ctx.createRadialGradient(128, 128, 8, 128, 128, 122);
+    g.addColorStop(0, 'rgba(62, 54, 46, 0.24)');
+    g.addColorStop(0.5, 'rgba(62, 54, 46, 0.09)');
+    g.addColorStop(1, 'rgba(62, 54, 46, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 256);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
   tex.needsUpdate = true;
   return tex;
 }
@@ -146,14 +173,18 @@ export const BouquetScene: React.FC<BouquetSceneProps> = ({
   const assembleTime = useRef(0);
   const wasVisible = useRef(false);
   const visScale = useRef(active ? 1 : 0);
-  const smoothRotY = useRef(0);
+  // Start at a flattering editorial three-quarter angle
+  const smoothRotY = useRef(0.24);
   const smoothTiltX = useRef(0);
-  const prevRotY = useRef(0);
+  const prevRotY = useRef(0.24);
 
   const {
     backSheetGeo,
-    leftSheetGeo,
-    rightSheetGeo,
+    tissueBackGeo,
+    leftWingGeo,
+    rightWingGeo,
+    frontLeftCollarGeo,
+    frontRightCollarGeo,
     bowLeftGeo,
     bowRightGeo,
     tailLeftGeo,
@@ -162,90 +193,120 @@ export const BouquetScene: React.FC<BouquetSceneProps> = ({
     paperMatInner,
     silkMat,
     tagTexture,
+    shadowTex,
   } = useMemo(() => {
     const paperTex = getCottonPaperTexture();
 
-    // Three overlapping Parisian florist parchment sheets — tall behind, folded gracefully on sides, OPEN in front!
+    // 5-Sheet Couture Parisian Florist Parchment Architecture:
+    // Tall back fan + cream inner tissue + twin sculpted side wings + low front V-fold wrap (zero bloom clipping!)
     const back = createFloristPaperSheetGeometry({
-      height: 1.72,
-      arcSpan: Math.PI * 1.15,
-      centerAngle: -Math.PI * 0.5, // directly behind (-Z)
-      topRadius: 0.72,
-      bottomRadius: 0.16,
-      flareOut: 0.22,
-      foldCrease: 0.04,
-    });
-    const left = createFloristPaperSheetGeometry({
-      height: 1.38,
-      arcSpan: Math.PI * 0.96,
-      centerAngle: Math.PI * 0.92, // wraps left (-X) around toward front-left
-      topRadius: 0.62,
-      bottomRadius: 0.17,
-      flareOut: 0.14,
-      foldCrease: 0.032,
-    });
-    const right = createFloristPaperSheetGeometry({
-      height: 1.38,
-      arcSpan: Math.PI * 0.96,
-      centerAngle: Math.PI * 0.08, // wraps right (+X) around toward front-right
+      height: 1.56,
+      arcSpan: Math.PI * 1.05,
+      centerAngle: -Math.PI * 0.5,
       topRadius: 0.64,
-      bottomRadius: 0.175,
-      flareOut: 0.14,
+      bottomRadius: 0.14,
+      flareOut: 0.2,
+      peakHeight: 0.34,
       foldCrease: 0.032,
+    });
+    const tissue = createFloristPaperSheetGeometry({
+      height: 1.62,
+      arcSpan: Math.PI * 0.92,
+      centerAngle: -Math.PI * 0.5,
+      topRadius: 0.59,
+      bottomRadius: 0.135,
+      flareOut: 0.16,
+      peakHeight: 0.3,
+      foldCrease: 0.025,
+    });
+    const lWing = createFloristPaperSheetGeometry({
+      height: 1.32,
+      arcSpan: Math.PI * 0.72,
+      centerAngle: Math.PI * 0.96,
+      topRadius: 0.58,
+      bottomRadius: 0.15,
+      flareOut: 0.14,
+      peakHeight: 0.2,
+      foldCrease: 0.026,
+    });
+    const rWing = createFloristPaperSheetGeometry({
+      height: 1.32,
+      arcSpan: Math.PI * 0.72,
+      centerAngle: Math.PI * 0.04,
+      topRadius: 0.59,
+      bottomRadius: 0.155,
+      flareOut: 0.14,
+      peakHeight: 0.2,
+      foldCrease: 0.026,
+    });
+    const fLeft = createFloristPaperSheetGeometry({
+      height: 0.96,
+      arcSpan: Math.PI * 0.58,
+      centerAngle: Math.PI * 0.66,
+      topRadius: 0.44,
+      bottomRadius: 0.16,
+      flareOut: 0.08,
+      peakHeight: 0.12,
+      foldCrease: 0.018,
+    });
+    const fRight = createFloristPaperSheetGeometry({
+      height: 0.96,
+      arcSpan: Math.PI * 0.58,
+      centerAngle: Math.PI * 0.34,
+      topRadius: 0.45,
+      bottomRadius: 0.165,
+      flareOut: 0.08,
+      peakHeight: 0.12,
+      foldCrease: 0.018,
     });
 
-    const pOuter = new THREE.MeshStandardMaterial({
+    const pOuter = new THREE.MeshPhysicalMaterial({
       map: paperTex,
       vertexColors: true,
       color: '#FFFDF8',
-      emissive: '#FBF1E1',
-      emissiveIntensity: 0.18,
-      roughness: 0.84,
+      roughness: 0.86,
       metalness: 0.0,
+      sheen: 0.28,
+      sheenRoughness: 0.8,
+      sheenColor: new THREE.Color('#FFF6E8'),
       side: THREE.DoubleSide,
     });
 
-    const pInner = new THREE.MeshStandardMaterial({
+    const pInner = new THREE.MeshPhysicalMaterial({
       map: paperTex,
       vertexColors: true,
-      color: '#FFF7EC',
-      emissive: '#F6E8D4',
-      emissiveIntensity: 0.14,
-      roughness: 0.86,
+      color: '#FAF0E2',
+      roughness: 0.88,
       metalness: 0.0,
       side: THREE.DoubleSide,
     });
 
     const sMat = new THREE.MeshPhysicalMaterial({
       color: PALETTE.champagneGold,
-      emissive: '#C9AE7A',
-      emissiveIntensity: 0.12,
-      roughness: 0.26,
-      metalness: 0.22,
-      sheen: 0.85,
+      roughness: 0.3,
+      metalness: 0.2,
+      sheen: 0.9,
       sheenRoughness: 0.35,
-      sheenColor: new THREE.Color('#FFF4DE'),
+      sheenColor: new THREE.Color('#FFF5E2'),
       side: THREE.DoubleSide,
     });
 
-    const bLeft = createSilkBowLoopGeometry(-1);
-    const bRight = createSilkBowLoopGeometry(1);
-    const tLeft = createSilkRibbonTailGeometry(-1);
-    const tRight = createSilkRibbonTailGeometry(1);
-
-    const tex = createGiftTagTexture(EXPERIENCE_CONFIG.chapter4.tagText);
     return {
       backSheetGeo: back,
-      leftSheetGeo: left,
-      rightSheetGeo: right,
-      bowLeftGeo: bLeft,
-      bowRightGeo: bRight,
-      tailLeftGeo: tLeft,
-      tailRightGeo: tRight,
+      tissueBackGeo: tissue,
+      leftWingGeo: lWing,
+      rightWingGeo: rWing,
+      frontLeftCollarGeo: fLeft,
+      frontRightCollarGeo: fRight,
+      bowLeftGeo: createSilkBowLoopGeometry(-1),
+      bowRightGeo: createSilkBowLoopGeometry(1),
+      tailLeftGeo: createSilkRibbonTailGeometry(-1),
+      tailRightGeo: createSilkRibbonTailGeometry(1),
       paperMatOuter: pOuter,
       paperMatInner: pInner,
       silkMat: sMat,
-      tagTexture: tex,
+      tagTexture: createGiftTagTexture(EXPERIENCE_CONFIG.chapter4.tagText),
+      shadowTex: createSoftShadowTexture(),
     };
   }, []);
 
@@ -260,8 +321,11 @@ export const BouquetScene: React.FC<BouquetSceneProps> = ({
     }
     return () => {
       backSheetGeo.dispose();
-      leftSheetGeo.dispose();
-      rightSheetGeo.dispose();
+      tissueBackGeo.dispose();
+      leftWingGeo.dispose();
+      rightWingGeo.dispose();
+      frontLeftCollarGeo.dispose();
+      frontRightCollarGeo.dispose();
       bowLeftGeo.dispose();
       bowRightGeo.dispose();
       tailLeftGeo.dispose();
@@ -270,11 +334,15 @@ export const BouquetScene: React.FC<BouquetSceneProps> = ({
       paperMatInner.dispose();
       silkMat.dispose();
       tagTexture.dispose();
+      shadowTex.dispose();
     };
   }, [
     backSheetGeo,
-    leftSheetGeo,
-    rightSheetGeo,
+    tissueBackGeo,
+    leftWingGeo,
+    rightWingGeo,
+    frontLeftCollarGeo,
+    frontRightCollarGeo,
     bowLeftGeo,
     bowRightGeo,
     tailLeftGeo,
@@ -283,6 +351,7 @@ export const BouquetScene: React.FC<BouquetSceneProps> = ({
     paperMatInner,
     silkMat,
     tagTexture,
+    shadowTex,
   ]);
 
   useFrame((state, delta) => {
@@ -296,11 +365,9 @@ export const BouquetScene: React.FC<BouquetSceneProps> = ({
       wasVisible.current = false;
     }
 
-    if (active) {
-      assembleTime.current = Math.min(5, assembleTime.current + dt);
-    }
+    if (active) assembleTime.current = Math.min(5, assembleTime.current + dt);
 
-    const targetScale = active ? 0.88 : 0;
+    const targetScale = active ? 0.95 : 0;
     visScale.current = THREE.MathUtils.lerp(visScale.current, targetScale, 1 - Math.exp(-dt * 6.8));
 
     if (rootRef.current) {
@@ -310,24 +377,23 @@ export const BouquetScene: React.FC<BouquetSceneProps> = ({
         rootRef.current.scale.setScalar(visScale.current);
         rootRef.current.position.y = THREE.MathUtils.lerp(
           rootRef.current.position.y,
-          0.02 + (reducedMotion ? 0 : Math.sin(t * 1.1) * 0.03),
+          0.02 + (reducedMotion ? 0 : Math.sin(t * 1.05) * 0.024),
           1 - Math.exp(-dt * 3.5)
         );
       }
     }
 
-    const autoSpin = reducedMotion ? 0 : t * 0.2;
+    const autoSpin = reducedMotion ? 0.24 : 0.24 + t * 0.18;
     const targetRotY = autoSpin + userRotationY;
     smoothRotY.current = THREE.MathUtils.lerp(smoothRotY.current, targetRotY, 1 - Math.exp(-dt * 6.5));
     smoothTiltX.current = THREE.MathUtils.lerp(smoothTiltX.current, userTiltX, 1 - Math.exp(-dt * 6.5));
 
-    // Calculate rotational velocity so silk ribbon tails & gift tag respond physically to dragging!
     const rotVel = (smoothRotY.current - prevRotY.current) / Math.max(0.008, dt);
     prevRotY.current = smoothRotY.current;
 
     if (spinGroupRef.current) {
       spinGroupRef.current.rotation.y = smoothRotY.current;
-      spinGroupRef.current.rotation.x = 0.08 + smoothTiltX.current;
+      spinGroupRef.current.rotation.x = 0.09 + smoothTiltX.current;
     }
 
     const aT = assembleTime.current;
@@ -335,35 +401,34 @@ export const BouquetScene: React.FC<BouquetSceneProps> = ({
       const grp = flowerRefs.current[i];
       if (!grp) continue;
       const spec = BOUQUET_COMPOSITION[i];
-      const localP = THREE.MathUtils.clamp((aT - spec.delay * 1.45) / 0.95, 0, 1);
+      const localP = THREE.MathUtils.clamp((aT - spec.delay * 1.35) / 0.9, 0, 1);
       const eased = 1 - Math.pow(1 - localP, 3);
       grp.scale.setScalar(0.001 + eased * 0.999);
       grp.position.set(
         spec.pos[0] * eased,
-        spec.pos[1] - (1 - eased) * 0.5,
+        spec.pos[1] - (1 - eased) * 0.45,
         spec.pos[2] * eased
       );
       grp.rotation.set(
         spec.rot[0] * eased,
-        spec.rot[1] + (1 - eased) * 0.3,
+        spec.rot[1] + (1 - eased) * 0.28,
         spec.rot[2] * eased
       );
     }
 
     if (wrapGroupRef.current) {
-      const wrapP = THREE.MathUtils.clamp((aT - 0.35) / 1.05, 0, 1);
+      const wrapP = THREE.MathUtils.clamp((aT - 0.3) / 1.0, 0, 1);
       const wrapEase = 1 - Math.pow(1 - wrapP, 3);
       wrapGroupRef.current.scale.set(
-        0.45 + wrapEase * 0.55,
+        0.5 + wrapEase * 0.5,
         0.01 + wrapEase * 0.99,
-        0.45 + wrapEase * 0.55
+        0.5 + wrapEase * 0.5
       );
-      wrapGroupRef.current.position.y = -0.34 - (1 - wrapEase) * 0.35;
+      wrapGroupRef.current.position.y = -0.34 - (1 - wrapEase) * 0.3;
     }
 
-    // Silk ribbon tails & "برای آتنا" gift tag react dynamically to user drag momentum
     if (ribbonTailsRef.current && !reducedMotion) {
-      const targetSway = THREE.MathUtils.clamp(-rotVel * 0.14, -0.42, 0.42) + Math.sin(t * 1.6) * 0.04;
+      const targetSway = THREE.MathUtils.clamp(-rotVel * 0.14, -0.4, 0.4) + Math.sin(t * 1.55) * 0.035;
       ribbonTailsRef.current.rotation.z = THREE.MathUtils.lerp(
         ribbonTailsRef.current.rotation.z,
         targetSway,
@@ -372,16 +437,21 @@ export const BouquetScene: React.FC<BouquetSceneProps> = ({
     }
 
     if (tagRef.current && !reducedMotion) {
-      const tagSway = -0.18 + THREE.MathUtils.clamp(-rotVel * 0.18, -0.45, 0.45) + Math.sin(t * 1.8) * 0.05;
+      const tagSway = -0.16 + THREE.MathUtils.clamp(-rotVel * 0.18, -0.42, 0.42) + Math.sin(t * 1.75) * 0.045;
       tagRef.current.rotation.z = THREE.MathUtils.lerp(tagRef.current.rotation.z, tagSway, 1 - Math.exp(-dt * 5));
-      tagRef.current.rotation.y = 0.14 + Math.cos(t * 1.4) * 0.07;
+      tagRef.current.rotation.y = 0.12 + Math.cos(t * 1.35) * 0.06;
     }
   });
 
   return (
     <group ref={rootRef} position={[0, 0.02, 0]}>
+      {/* Soft warm studio pedestal contact shadow underneath the bouquet */}
+      <mesh position={[0, -1.04, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[2.2, 2.2]} />
+        <meshBasicMaterial map={shadowTex} transparent depthWrite={false} />
+      </mesh>
+
       <group ref={spinGroupRef}>
-        {/* Florist-composed 3D flowers — individually touchable for localized pollen puffs & nods! */}
         {BOUQUET_COMPOSITION.map((spec, idx) => (
           <group
             key={idx}
@@ -400,8 +470,9 @@ export const BouquetScene: React.FC<BouquetSceneProps> = ({
               color={spec.color}
               accentColor={spec.accentColor}
               bloomProgress={1}
-              windStrength={0.25}
+              windStrength={0.22}
               windPhase={idx * 0.65}
+              showDewdrops={spec.dew}
               interactive={spec.species !== 'eucalyptus' && spec.species !== 'gypsophila'}
               onClick={(wp) => onFlowerTouch?.(wp, spec.accentColor ?? '#E8B7C5')}
               reducedMotion={reducedMotion}
@@ -409,53 +480,48 @@ export const BouquetScene: React.FC<BouquetSceneProps> = ({
           </group>
         ))}
 
-        {/* Tailored 3-sheet open-front Parisian ivory parchment wrap + silk satin bow + "برای آتنا" tag */}
+        {/* 5-Sheet Couture Ivory Parchment Wrap + Silk Satin Bow + Hanging "برای آتنا" Tag */}
         <group ref={wrapGroupRef} position={[0, -0.34, 0]}>
-          {/* Tall luminous back parchment collar */}
-          <mesh geometry={backSheetGeo} material={paperMatOuter} position={[0, 0.34, -0.02]} castShadow receiveShadow />
+          <mesh geometry={tissueBackGeo} material={paperMatInner} position={[0, 0.3, -0.015]} castShadow receiveShadow />
+          <mesh geometry={backSheetGeo} material={paperMatOuter} position={[0, 0.28, -0.03]} castShadow receiveShadow />
+          <mesh geometry={leftWingGeo} material={paperMatInner} position={[-0.015, 0.14, 0.0]} castShadow receiveShadow />
+          <mesh geometry={rightWingGeo} material={paperMatOuter} position={[0.015, 0.13, 0.008]} castShadow receiveShadow />
+          <mesh geometry={frontLeftCollarGeo} material={paperMatOuter} position={[-0.01, -0.02, 0.018]} castShadow receiveShadow />
+          <mesh geometry={frontRightCollarGeo} material={paperMatInner} position={[0.01, -0.03, 0.025]} castShadow receiveShadow />
 
-          {/* Overlapping left & right folded side-front parchment wings (low enough in front to NEVER clip blooms!) */}
-          <mesh geometry={leftSheetGeo} material={paperMatInner} position={[-0.01, 0.16, 0.01]} castShadow receiveShadow />
-          <mesh geometry={rightSheetGeo} material={paperMatOuter} position={[0.01, 0.15, 0.02]} castShadow receiveShadow />
-
-          {/* Lower front folded stem-cuff skirt */}
-          <mesh position={[0, -0.22, 0]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.175, 0.125, 0.68, 24, 1, false]} />
-            <meshStandardMaterial
-              color="#F8F0E3"
-              emissive="#F4E8D6"
-              emissiveIntensity={0.14}
-              roughness={0.85}
-            />
+          {/* Tapered lower stem wrap handle */}
+          <mesh position={[0, -0.24, 0]} castShadow receiveShadow>
+            <cylinderGeometry args={[0.165, 0.115, 0.58, 24, 1, false]} />
+            <meshStandardMaterial color="#F3E7D6" roughness={0.86} />
           </mesh>
 
-          {/* Champagne gold silk satin waist band & sculpted flat-ribbon bow */}
-          <group position={[0, -0.01, 0]}>
-            {/* Flat satin waist band */}
-            <mesh position={[0, 0, 0]} castShadow>
-              <cylinderGeometry args={[0.195, 0.195, 0.095, 32, 1, true]} />
+          {/* Couture Champagne Silk Ribbon Waist, Bow & Tag positioned cleanly proud in +Z */}
+          <group position={[0, -0.04, 0]}>
+            {/* Wide wrapped silk satin waist collar */}
+            <mesh castShadow>
+              <cylinderGeometry args={[0.195, 0.19, 0.11, 32, 1, true]} />
               <primitive object={silkMat} attach="material" />
             </mesh>
 
-            {/* Front pinched silk bow knot */}
-            <mesh position={[0, 0, 0.205]} scale={[1.15, 0.85, 0.65]} castShadow>
-              <sphereGeometry args={[0.044, 14, 12]} />
+            {/* Front pleated satin knot cleanly outside the wrap */}
+            <mesh position={[0, 0, 0.22]} scale={[1.25, 0.88, 0.72]} castShadow>
+              <sphereGeometry args={[0.046, 16, 14]} />
               <primitive object={silkMat} attach="material" />
             </mesh>
 
-            {/* Sculpted flat silky bow loops */}
-            <mesh geometry={bowLeftGeo} material={silkMat} position={[0, 0, 0.2]} castShadow />
-            <mesh geometry={bowRightGeo} material={silkMat} position={[0, 0, 0.2]} castShadow />
+            {/* Twin sculpted flat satin bow loops proud of the paper wrap */}
+            <mesh geometry={bowLeftGeo} material={silkMat} position={[0, 0, 0.215]} castShadow />
+            <mesh geometry={bowRightGeo} material={silkMat} position={[0, 0, 0.215]} castShadow />
 
-            {/* Flowing swallowtail silk ribbon tails reacting to bouquet rotation */}
-            <group ref={ribbonTailsRef} position={[0, -0.01, 0.195]}>
+            {/* Flowing swallowtail silk ribbon tails reacting dynamically to drag inertia */}
+            <group ref={ribbonTailsRef} position={[0, -0.01, 0.21]}>
               <mesh geometry={tailLeftGeo} material={silkMat} castShadow />
               <mesh geometry={tailRightGeo} material={silkMat} castShadow />
             </group>
 
             {/* Physical hanging ivory gift tag reading "برای آتنا" */}
-            <group ref={tagRef} position={[0.18, 0.01, 0.215]} rotation={[0.04, 0.14, -0.18]}>
-              <mesh position={[-0.035, -0.055, 0]} rotation={[0, 0, 0.32]}>
+            <group ref={tagRef} position={[0.19, 0.01, 0.23]} rotation={[0.04, 0.12, -0.16]}>
+              <mesh position={[-0.035, -0.055, 0]} rotation={[0, 0, 0.3]}>
                 <cylinderGeometry args={[0.0032, 0.0032, 0.14, 6]} />
                 <meshStandardMaterial color="#C8AE7D" roughness={0.38} metalness={0.45} />
               </mesh>
@@ -463,9 +529,7 @@ export const BouquetScene: React.FC<BouquetSceneProps> = ({
                 <boxGeometry args={[0.46, 0.23, 0.012]} />
                 <meshStandardMaterial
                   map={tagTexture}
-                  emissive="#FFF8EC"
-                  emissiveIntensity={0.12}
-                  roughness={0.62}
+                  roughness={0.65}
                   metalness={0.04}
                 />
               </mesh>

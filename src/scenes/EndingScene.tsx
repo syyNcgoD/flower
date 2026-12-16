@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Flower } from '../three/Flower';
 import { Butterfly } from '../three/Butterfly';
 import { Foliage } from '../three/Foliage';
-import { createSeamlessGroundMaterial } from '../three/PetalGeometry';
+import { createTerrainGeometry, getMeadowGroundTexture } from '../three/PetalGeometry';
 
 interface EndingSceneProps {
   active: boolean;
@@ -13,29 +13,19 @@ interface EndingSceneProps {
   reducedMotion: boolean;
 }
 
-/**
- * Hand-plotted delicate starlight constellation spelling "ATENA" across the twilight sky,
- * with whisper-thin connecting starlight threads and glowing golden stars.
- */
 const STAR_CONSTELLATION = (() => {
-  // Normalized letter coordinates for A - T - E - N - A
   const strokes: [number, number][][] = [
-    // A
-    [[-2.55, 1.55], [-2.22, 2.28], [-1.88, 1.55]],
-    [[-2.42, 1.84], [-2.02, 1.84]],
-    // T
-    [[-1.52, 2.26], [-0.88, 2.26]],
-    [[-1.2, 2.26], [-1.2, 1.55]],
-    // E
-    [[-0.45, 2.26], [-0.45, 1.55]],
-    [[-0.45, 2.26], [0.08, 2.26]],
-    [[-0.45, 1.9], [-0.02, 1.9]],
-    [[-0.45, 1.55], [0.1, 1.55]],
-    // N
-    [[0.52, 1.55], [0.52, 2.26], [1.14, 1.55], [1.14, 2.26]],
-    // A
-    [[1.62, 1.55], [1.96, 2.28], [2.3, 1.55]],
-    [[1.76, 1.84], [2.16, 1.84]],
+    [[-2.55, 1.6], [-2.22, 2.32], [-1.88, 1.6]],
+    [[-2.42, 1.88], [-2.02, 1.88]],
+    [[-1.52, 2.3], [-0.88, 2.3]],
+    [[-1.2, 2.3], [-1.2, 1.6]],
+    [[-0.45, 2.3], [-0.45, 1.6]],
+    [[-0.45, 2.3], [0.08, 2.3]],
+    [[-0.45, 1.94], [-0.02, 1.94]],
+    [[-0.45, 1.6], [0.1, 1.6]],
+    [[0.52, 1.6], [0.52, 2.3], [1.14, 1.6], [1.14, 2.3]],
+    [[1.62, 1.6], [1.96, 2.32], [2.3, 1.6]],
+    [[1.76, 1.88], [2.16, 1.88]],
   ];
 
   const lineVerts: number[] = [];
@@ -76,10 +66,16 @@ export const EndingScene: React.FC<EndingSceneProps> = ({
 }) => {
   const groupRef = useRef<THREE.Group>(null);
   const visScale = useRef(active ? 1 : 0);
-  const fireflyRef = useRef<THREE.Points>(null);
 
-  const { groundMat, lineGeo, lineMat, starGeo, starMat, fireflyGeo, fireflyMat } = useMemo(() => {
-    const gMat = createSeamlessGroundMaterial('#CFC3AE', '#DFC7A8');
+  const { terrainGeo, terrainMat, lineGeo, lineMat, starGeo, starMat, fireflyGeo, fireflyMat } = useMemo(() => {
+    const tGeo = createTerrainGeometry(9.4, 0.32);
+    const tTex = getMeadowGroundTexture(false);
+    const tMat = new THREE.MeshStandardMaterial({
+      map: tTex,
+      color: '#B8B89F',
+      roughness: 0.94,
+      metalness: 0,
+    });
 
     const lGeo = new THREE.BufferGeometry();
     lGeo.setAttribute('position', new THREE.BufferAttribute(STAR_CONSTELLATION.lineVerts, 3));
@@ -126,13 +122,12 @@ export const EndingScene: React.FC<EndingSceneProps> = ({
       `,
     });
 
-    // Warm golden twilight fireflies drifting gracefully among the blooms
     const ffCount = 46;
     const ffPos = new Float32Array(ffCount * 3);
     const ffPhase = new Float32Array(ffCount);
     for (let i = 0; i < ffCount; i++) {
       ffPos[i * 3] = (Math.random() - 0.5) * 6.5;
-      ffPos[i * 3 + 1] = -0.6 + Math.random() * 2.4;
+      ffPos[i * 3 + 1] = -0.55 + Math.random() * 2.3;
       ffPos[i * 3 + 2] = (Math.random() - 0.5) * 3.8;
       ffPhase[i] = Math.random() * Math.PI * 2;
     }
@@ -176,7 +171,8 @@ export const EndingScene: React.FC<EndingSceneProps> = ({
     });
 
     return {
-      groundMat: gMat,
+      terrainGeo: tGeo,
+      terrainMat: tMat,
       lineGeo: lGeo,
       lineMat: lMat,
       starGeo: sGeo,
@@ -188,7 +184,8 @@ export const EndingScene: React.FC<EndingSceneProps> = ({
 
   useEffect(() => {
     return () => {
-      groundMat.dispose();
+      terrainGeo.dispose();
+      terrainMat.dispose();
       lineGeo.dispose();
       lineMat.dispose();
       starGeo.dispose();
@@ -196,7 +193,7 @@ export const EndingScene: React.FC<EndingSceneProps> = ({
       fireflyGeo.dispose();
       fireflyMat.dispose();
     };
-  }, [groundMat, lineGeo, lineMat, starGeo, starMat, fireflyGeo, fireflyMat]);
+  }, [terrainGeo, terrainMat, lineGeo, lineMat, starGeo, starMat, fireflyGeo, fireflyMat]);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -209,17 +206,11 @@ export const EndingScene: React.FC<EndingSceneProps> = ({
       if (show) groupRef.current.scale.setScalar(visScale.current);
     }
 
-    // Smoothly darken ground mist & awaken starry ATENA constellation + glowing fireflies
     const tw = THREE.MathUtils.clamp(endingTwilight, 0, 1);
-    groundMat.uniforms.uInnerColor.value
-      .set('#CFC3AE')
-      .lerp(new THREE.Color('#222F2C'), tw * 0.88);
-    groundMat.uniforms.uOuterColor.value
-      .set('#DFC7A8')
-      .lerp(new THREE.Color('#1B2531'), tw * 0.88);
+    terrainMat.color.set('#B8B89F').lerp(new THREE.Color('#3C4E46'), tw * 0.85);
 
-    const starStrength = THREE.MathUtils.smoothstep(tw, 0.18, 0.85);
-    lineMat.opacity = starStrength * 0.34;
+    const starStrength = THREE.MathUtils.smoothstep(tw, 0.16, 0.84);
+    lineMat.opacity = starStrength * 0.36;
     starMat.uniforms.uTime.value = reducedMotion ? 0 : t;
     starMat.uniforms.uOpacity.value = starStrength * 0.96;
 
@@ -229,63 +220,61 @@ export const EndingScene: React.FC<EndingSceneProps> = ({
 
   return (
     <group ref={groupRef}>
-      {/* Seamless misty golden-hour -> moonlit meadow floor */}
-      <mesh position={[0, -0.98, -0.25]} rotation={[-Math.PI / 2, 0, 0]} material={groundMat}>
-        <circleGeometry args={[8.8, 48]} />
-      </mesh>
+      <mesh
+        geometry={terrainGeo}
+        material={terrainMat}
+        position={[0, -1.04, -0.4]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      />
 
-      <Foliage count={grassCount} radius={5.2} center={[0, -0.96, -0.2]} reducedMotion={reducedMotion} />
+      <Foliage count={grassCount} radius={5.2} center={[0, -0.92, -0.2]} reducedMotion={reducedMotion} />
 
-      {/* Delicate starry "ATENA" constellation emerging in twilight */}
       <lineSegments geometry={lineGeo} material={lineMat} frustumCulled={false} />
       <points geometry={starGeo} material={starMat} frustumCulled={false} />
+      <points geometry={fireflyGeo} material={fireflyMat} frustumCulled={false} />
 
-      {/* Warm golden drifting twilight fireflies */}
-      <points ref={fireflyRef} geometry={fireflyGeo} material={fireflyMat} frustumCulled={false} />
+      <Flower species="rose" position={[-1.92, -0.88, 0.45]} headTilt={[0.32, 0.1, 0]} scale={1.12} stemHeight={1.26} color="#EBA9BE" accentColor="#B85C7B" windStrength={0.65} windPhase={0.3} reducedMotion={reducedMotion} />
+      <Flower species="tulip" position={[-1.12, -0.9, 0.82]} headTilt={[0.26, 0, 0]} scale={1.0} stemHeight={1.16} color="#FBF3E8" accentColor="#DF9EB2" windStrength={0.6} windPhase={1.1} reducedMotion={reducedMotion} />
+      <Flower species="lavender" position={[-0.38, -0.88, -0.55]} scale={1.12} stemHeight={1.46} windStrength={0.7} windPhase={1.9} reducedMotion={reducedMotion} />
+      <Flower species="daisy" position={[0.1, -0.92, 1.02]} headTilt={[0.4, 0, 0]} scale={0.9} stemHeight={0.92} windStrength={0.6} windPhase={2.5} reducedMotion={reducedMotion} />
+      <Flower species="peony" position={[1.18, -0.86, 0.35]} headTilt={[0.32, -0.1, 0]} scale={1.14} stemHeight={1.28} color="#F0B9CB" accentColor="#C26A88" windStrength={0.65} windPhase={3.2} reducedMotion={reducedMotion} />
+      <Flower species="tulip" position={[1.92, -0.88, 0.72]} headTilt={[0.26, 0, 0]} scale={1.02} stemHeight={1.2} color="#EBB2C4" accentColor="#C46E8A" windStrength={0.6} windPhase={3.9} reducedMotion={reducedMotion} />
+      <Flower species="eucalyptus" position={[-2.52, -0.92, -0.45]} scale={1.15} stemHeight={1.52} windStrength={0.7} windPhase={4.4} reducedMotion={reducedMotion} />
+      <Flower species="eucalyptus" position={[2.52, -0.92, -0.45]} scale={1.15} stemHeight={1.52} windStrength={0.7} windPhase={5.1} reducedMotion={reducedMotion} />
+      <Flower species="lavender" position={[0.68, -0.88, -0.85]} scale={1.1} stemHeight={1.44} windStrength={0.7} windPhase={2.8} reducedMotion={reducedMotion} />
+      <Flower species="gypsophila" position={[-0.65, -0.9, 0.42]} scale={0.9} stemHeight={1.04} windStrength={0.82} windPhase={1.5} reducedMotion={reducedMotion} />
 
-      {/* Rich golden-hour / moonlit botanical meadow */}
-      <Flower species="rose" position={[-1.95, -0.92, 0.45]} headTilt={[0.34, 0.1, 0]} scale={1.24} stemHeight={1.32} color="#F4C4D3" accentColor="#CE7B97" windStrength={0.68} windPhase={0.3} reducedMotion={reducedMotion} />
-      <Flower species="tulip" position={[-1.15, -0.94, 0.85]} headTilt={[0.28, 0, 0]} scale={1.08} stemHeight={1.2} color="#FFF8EE" accentColor="#ECC6B8" windStrength={0.62} windPhase={1.1} reducedMotion={reducedMotion} />
-      <Flower species="lavender" position={[-0.35, -0.92, -0.55]} scale={1.18} stemHeight={1.5} windStrength={0.72} windPhase={1.9} reducedMotion={reducedMotion} />
-      <Flower species="daisy" position={[0.12, -0.95, 1.05]} headTilt={[0.42, 0, 0]} scale={0.96} stemHeight={0.96} windStrength={0.62} windPhase={2.5} reducedMotion={reducedMotion} />
-      <Flower species="peony" position={[1.18, -0.9, 0.35]} headTilt={[0.34, -0.1, 0]} scale={1.26} stemHeight={1.34} color="#F8D4E0" accentColor="#D586A1" windStrength={0.68} windPhase={3.2} reducedMotion={reducedMotion} />
-      <Flower species="tulip" position={[1.95, -0.92, 0.72]} headTilt={[0.28, 0, 0]} scale={1.1} stemHeight={1.24} color="#F3C4D3" accentColor="#D1839C" windStrength={0.62} windPhase={3.9} reducedMotion={reducedMotion} />
-      <Flower species="eucalyptus" position={[-2.55, -0.94, -0.45]} scale={1.2} stemHeight={1.56} windStrength={0.72} windPhase={4.4} reducedMotion={reducedMotion} />
-      <Flower species="eucalyptus" position={[2.55, -0.94, -0.45]} scale={1.2} stemHeight={1.56} windStrength={0.72} windPhase={5.1} reducedMotion={reducedMotion} />
-      <Flower species="lavender" position={[0.68, -0.92, -0.85]} scale={1.15} stemHeight={1.48} windStrength={0.72} windPhase={2.8} reducedMotion={reducedMotion} />
-      <Flower species="gypsophila" position={[-0.65, -0.95, 0.45]} scale={0.95} stemHeight={1.08} windStrength={0.85} windPhase={1.5} reducedMotion={reducedMotion} />
-
-      {/* Settled peaceful butterflies & one drifting twilight butterfly */}
       <Butterfly
-        center={[-1.9, 0.56, 0.48]}
+        center={[-1.88, 0.48, 0.48]}
         settled
-        settledPosition={[-1.88, 0.56, 0.52]}
-        scale={0.85}
+        settledPosition={[-1.86, 0.48, 0.52]}
+        scale={0.56}
         phase={0.4}
-        primaryColor="#F6D0DC"
-        accentColor="#DFC48D"
+        primaryColor="#F0BED0"
+        accentColor="#D4BC8B"
         reducedMotion={reducedMotion}
         visible={active}
       />
       <Butterfly
-        center={[1.25, 0.62, 0.42]}
+        center={[1.22, 0.52, 0.42]}
         settled
-        settledPosition={[1.24, 0.6, 0.42]}
-        scale={0.8}
+        settledPosition={[1.2, 0.52, 0.42]}
+        scale={0.54}
         phase={2.2}
-        primaryColor="#DFD5F5"
-        accentColor="#D9C49A"
+        primaryColor="#D8CEF2"
+        accentColor="#D4BC8B"
         reducedMotion={reducedMotion}
         visible={active}
       />
       <Butterfly
-        center={[0.0, 1.48, -0.55]}
-        orbitRadius={[1.65, 0.28, 0.9]}
+        center={[0.0, 1.38, -0.55]}
+        orbitRadius={[1.55, 0.24, 0.85]}
         speed={0.32}
         phase={1.6}
-        scale={0.76}
-        primaryColor="#FFF6E5"
-        accentColor="#E6C58A"
+        scale={0.5}
+        primaryColor="#FAF0E2"
+        accentColor="#DFBC82"
         reducedMotion={reducedMotion}
         visible={active}
       />

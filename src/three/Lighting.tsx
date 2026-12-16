@@ -6,7 +6,6 @@ import { AtmosphereMode, ChapterId } from '../config/experience';
 interface LightingProps {
   chapter: ChapterId;
   atmosphere: AtmosphereMode;
-  /** 0..1 smooth golden-hour-to-twilight progression in Chapter 07 */
   endingTwilight?: number;
   shadows?: boolean;
   reducedMotion?: boolean;
@@ -33,11 +32,11 @@ const SKY_FRAGMENT = `
   void main() {
     vec3 dir = normalize(vWorldPos);
     float h = clamp(dir.y * 0.5 + 0.5, 0.0, 1.0);
-    vec3 col = mix(uBottomColor, uHorizonColor, smoothstep(0.14, 0.52, h));
-    col = mix(col, uTopColor, smoothstep(0.46, 0.92, h));
+    vec3 col = mix(uBottomColor, uHorizonColor, smoothstep(0.14, 0.5, h));
+    col = mix(col, uTopColor, smoothstep(0.45, 0.92, h));
 
     float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
-    float sunHalo = pow(sunDot, 7.0) * 0.34 * uSunStrength + pow(sunDot, 48.0) * 0.5 * uSunStrength;
+    float sunHalo = pow(sunDot, 7.0) * 0.24 * uSunStrength + pow(sunDot, 42.0) * 0.36 * uSunStrength;
     col += uSunColor * sunHalo;
 
     gl_FragColor = vec4(col, 1.0);
@@ -60,15 +59,12 @@ const SUNBEAM_FRAGMENT = `
   void main() {
     float edgeFade = sin(vUv.x * 3.14159);
     float topFade = smoothstep(0.0, 0.85, vUv.y) * (1.0 - smoothstep(0.82, 1.0, vUv.y));
-    float shimmer = 0.78 + 0.22 * sin(vUv.x * 9.0 + uTime * 0.45);
+    float shimmer = 0.82 + 0.18 * sin(vUv.x * 8.0 + uTime * 0.4);
     float alpha = pow(edgeFade, 2.2) * topFade * shimmer * uOpacity;
     gl_FragColor = vec4(uColor, alpha);
   }
 `;
 
-/**
- * Generates a delicate glowing crescent moon canvas texture for twilight & evening mode.
- */
 function createCrescentMoonTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
@@ -76,7 +72,6 @@ function createCrescentMoonTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.clearRect(0, 0, 256, 256);
-    // Soft moonlight halo
     const halo = ctx.createRadialGradient(128, 128, 30, 128, 128, 122);
     halo.addColorStop(0, 'rgba(255, 244, 214, 0.42)');
     halo.addColorStop(0.5, 'rgba(232, 210, 165, 0.14)');
@@ -84,7 +79,6 @@ function createCrescentMoonTexture(): THREE.CanvasTexture {
     ctx.fillStyle = halo;
     ctx.fillRect(0, 0, 256, 256);
 
-    // Crisp luminous crescent
     ctx.save();
     ctx.beginPath();
     ctx.arc(128, 128, 54, 0, Math.PI * 2);
@@ -102,6 +96,11 @@ function createCrescentMoonTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+/**
+ * Calibrated, per-chapter cinematic lighting rig:
+ * - Distinct atmosphere, light direction, contrast, and sky palette for every single chapter.
+ * - Restrained PBR intensities so rose, peony, tulip, and ivory petals preserve velvety shading & veining.
+ */
 export const Lighting: React.FC<LightingProps> = ({
   chapter,
   atmosphere,
@@ -124,12 +123,12 @@ export const Lighting: React.FC<LightingProps> = ({
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
-        uTopColor: { value: new THREE.Color('#F5ECE1') },
-        uHorizonColor: { value: new THREE.Color('#FFF9F1') },
-        uBottomColor: { value: new THREE.Color('#EAE1D5') },
-        uSunDir: { value: new THREE.Vector3(0.45, 0.6, -0.65) },
+        uTopColor: { value: new THREE.Color('#EAE6DF') },
+        uHorizonColor: { value: new THREE.Color('#F8F2E8') },
+        uBottomColor: { value: new THREE.Color('#D3DACD') },
+        uSunDir: { value: new THREE.Vector3(0.45, 0.55, -0.6) },
         uSunColor: { value: new THREE.Color('#FFE8C8') },
-        uSunStrength: { value: 0.95 },
+        uSunStrength: { value: 0.75 },
       },
     });
   }, []);
@@ -143,8 +142,8 @@ export const Lighting: React.FC<LightingProps> = ({
       blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide,
       uniforms: {
-        uColor: { value: new THREE.Color('#FFF1D6') },
-        uOpacity: { value: 0.16 },
+        uColor: { value: new THREE.Color('#FFF0D4') },
+        uOpacity: { value: 0.14 },
         uTime: { value: 0 },
       },
     });
@@ -152,9 +151,8 @@ export const Lighting: React.FC<LightingProps> = ({
 
   const moonTex = useMemo(() => createCrescentMoonTexture(), []);
 
-  // Twinkling twilight starfield dome
   const { starsGeo, starsMat } = useMemo(() => {
-    const count = 220;
+    const count = 240;
     const pos = new Float32Array(count * 3);
     const sizes = new Float32Array(count);
     const phases = new Float32Array(count);
@@ -218,16 +216,13 @@ export const Lighting: React.FC<LightingProps> = ({
   }, [skyMat, sunbeamMat, moonTex, starsGeo, starsMat]);
 
   const targets = useMemo(() => {
-    const isEnding = chapter === 6;
     const isEvening = atmosphere === 'evening';
-    const tw = isEnding ? THREE.MathUtils.clamp(endingTwilight, 0, 1) : 0;
+    const nightTop = new THREE.Color('#101924');
+    const nightHor = new THREE.Color('#1E2C3C');
+    const nightBot = new THREE.Color('#111A21');
+    const nightFog = new THREE.Color('#1A2633');
 
-    // Night palette
-    const nightTop = new THREE.Color('#131C28');
-    const nightHor = new THREE.Color('#223041');
-    const nightBot = new THREE.Color('#121B22');
-    const nightFog = new THREE.Color('#1D2936');
-
+    // Global Evening Mode override (Easter Egg C)
     if (isEvening) {
       return {
         top: nightTop,
@@ -235,77 +230,199 @@ export const Lighting: React.FC<LightingProps> = ({
         bottom: nightBot,
         fog: nightFog,
         sunColor: new THREE.Color('#E8D3A8'),
-        sunStrength: 0.48,
-        sunPos: new THREE.Vector3(-4.5, 7, -5.5),
-        dirColor: new THREE.Color('#C9D8F2'),
-        dirIntensity: 1.25,
-        rimColor: new THREE.Color('#ECCF96'),
-        rimIntensity: 1.65,
-        hemiSky: new THREE.Color('#5C7390'),
-        hemiGround: new THREE.Color('#1E2C26'),
-        hemiIntensity: 1.0,
-        fillColor: new THREE.Color('#E8C496'),
-        fillIntensity: 1.9,
-        beamOpacity: 0.05,
+        sunStrength: 0.42,
+        sunPos: new THREE.Vector3(-4.5, 6.8, -5.2),
+        dirColor: new THREE.Color('#C4D6F2'),
+        dirIntensity: 1.05,
+        rimColor: new THREE.Color('#ECCB92'),
+        rimIntensity: 1.15,
+        hemiSky: new THREE.Color('#536B88'),
+        hemiGround: new THREE.Color('#1B2A24'),
+        hemiIntensity: 0.72,
+        fillColor: new THREE.Color('#E0BE8E'),
+        fillIntensity: 1.15,
+        beamOpacity: 0.04,
         nightFactor: 1.0,
       };
     }
 
-    if (isEnding) {
-      // Seamless cinematic golden-hour -> starry twilight progression
-      const goldTop = new THREE.Color('#DFC0A8');
-      const goldHor = new THREE.Color('#F7D9B7');
-      const goldBot = new THREE.Color('#D9BCA0');
-      const goldFog = new THREE.Color('#ECCFB1');
+    // Distinct per-chapter cinematic atmosphere & lighting direction
+    switch (chapter) {
+      case 0:
+        // Ch 01: Crisp Morning Conservatory Macro Light (soft pearl ivory & pale sage mist)
+        return {
+          top: new THREE.Color('#E9E4DC'),
+          horizon: new THREE.Color('#F8F2E8'),
+          bottom: new THREE.Color('#D2DACD'),
+          fog: new THREE.Color('#EFE9DF'),
+          sunColor: new THREE.Color('#FFE8C4'),
+          sunStrength: 0.8,
+          sunPos: new THREE.Vector3(4.8, 6.8, 3.6),
+          dirColor: new THREE.Color('#FFF3E0'),
+          dirIntensity: 1.42,
+          rimColor: new THREE.Color('#F4D6AC'),
+          rimIntensity: 0.82,
+          hemiSky: new THREE.Color('#FAF6F0'),
+          hemiGround: new THREE.Color('#6F836C'),
+          hemiIntensity: 0.74,
+          fillColor: new THREE.Color('#EBBAC9'),
+          fillIntensity: 0.42,
+          beamOpacity: 0.16,
+          nightFactor: 0,
+        };
 
-      return {
-        top: goldTop.clone().lerp(nightTop, tw * 0.88),
-        horizon: goldHor.clone().lerp(new THREE.Color('#3C3848'), tw * 0.82),
-        bottom: goldBot.clone().lerp(nightBot, tw * 0.85),
-        fog: goldFog.clone().lerp(new THREE.Color('#2B3140'), tw * 0.84),
-        sunColor: new THREE.Color('#FFD18D').lerp(new THREE.Color('#EBD2A0'), tw),
-        sunStrength: THREE.MathUtils.lerp(1.4, 0.52, tw),
-        sunPos: new THREE.Vector3(5.5, THREE.MathUtils.lerp(3.0, 6.2, tw), -6.2),
-        dirColor: new THREE.Color('#FFD6A0').lerp(new THREE.Color('#C8D6F0'), tw),
-        dirIntensity: THREE.MathUtils.lerp(2.3, 1.35, tw),
-        rimColor: new THREE.Color('#FFC67D').lerp(new THREE.Color('#EBD09B'), tw),
-        rimIntensity: THREE.MathUtils.lerp(1.75, 1.55, tw),
-        hemiSky: new THREE.Color('#FFEAD0').lerp(new THREE.Color('#5F728F'), tw),
-        hemiGround: new THREE.Color('#8E806D').lerp(new THREE.Color('#23312A'), tw),
-        hemiIntensity: THREE.MathUtils.lerp(1.25, 1.0, tw),
-        fillColor: new THREE.Color('#F2BFC9').lerp(new THREE.Color('#E8C794'), tw),
-        fillIntensity: THREE.MathUtils.lerp(1.15, 1.75, tw),
-        beamOpacity: THREE.MathUtils.lerp(0.22, 0.05, tw),
-        nightFactor: Math.max(0, (tw - 0.15) / 0.85),
-      };
+      case 1:
+        // Ch 02: Airy Sunlit Secret Garden (soft cool sage-blue morning sky over sunlit meadow)
+        return {
+          top: new THREE.Color('#D5E0DA'),
+          horizon: new THREE.Color('#F2EEE4'),
+          bottom: new THREE.Color('#B9C8B4'),
+          fog: new THREE.Color('#E5E8DE'),
+          sunColor: new THREE.Color('#FFF0CC'),
+          sunStrength: 0.9,
+          sunPos: new THREE.Vector3(5.6, 7.8, 3.2),
+          dirColor: new THREE.Color('#FFF5E2'),
+          dirIntensity: 1.48,
+          rimColor: new THREE.Color('#F6DCB6'),
+          rimIntensity: 0.85,
+          hemiSky: new THREE.Color('#EEF4F0'),
+          hemiGround: new THREE.Color('#5E755A'),
+          hemiIntensity: 0.76,
+          fillColor: new THREE.Color('#F0C8D4'),
+          fillIntensity: 0.36,
+          beamOpacity: 0.14,
+          nightFactor: 0,
+        };
+
+      case 2:
+        // Ch 03: Intimate Botanical Glade Clearing (warm dappled champagne-sage shade)
+        return {
+          top: new THREE.Color('#DFE2D8'),
+          horizon: new THREE.Color('#F4EFE4'),
+          bottom: new THREE.Color('#C1CEB9'),
+          fog: new THREE.Color('#E8E8DE'),
+          sunColor: new THREE.Color('#FFEAC6'),
+          sunStrength: 0.75,
+          sunPos: new THREE.Vector3(-4.2, 7.2, 4.4),
+          dirColor: new THREE.Color('#FFF4E2'),
+          dirIntensity: 1.38,
+          rimColor: new THREE.Color('#F3D4A8'),
+          rimIntensity: 0.84,
+          hemiSky: new THREE.Color('#F5F4EE'),
+          hemiGround: new THREE.Color('#667D63'),
+          hemiIntensity: 0.72,
+          fillColor: new THREE.Color('#E5C4D4'),
+          fillIntensity: 0.38,
+          beamOpacity: 0.1,
+          nightFactor: 0,
+        };
+
+      case 3:
+        // Ch 04: Couture Parisian Floral Studio (refined gallery alabaster & warm stone contrast)
+        return {
+          top: new THREE.Color('#DED5CB'),
+          horizon: new THREE.Color('#F3ECE2'),
+          bottom: new THREE.Color('#CFC4B7'),
+          fog: new THREE.Color('#EAE2D8'),
+          sunColor: new THREE.Color('#FFF2DC'),
+          sunStrength: 0.55,
+          sunPos: new THREE.Vector3(4.2, 6.2, 5.2),
+          dirColor: new THREE.Color('#FFF7EA'),
+          dirIntensity: 1.42,
+          rimColor: new THREE.Color('#F5D7AC'),
+          rimIntensity: 0.92,
+          hemiSky: new THREE.Color('#FAF6F0'),
+          hemiGround: new THREE.Color('#7C7268'),
+          hemiIntensity: 0.68,
+          fillColor: new THREE.Color('#E6C4D0'),
+          fillIntensity: 0.44,
+          beamOpacity: 0.05,
+          nightFactor: 0,
+        };
+
+      case 4:
+        // Ch 05: Atmospheric Botanical Gallery for Floral ATENA Sculpture
+        // Deep velvety botanical emerald-slate backdrop so blush, rose, lavender & ivory petals POP!
+        return {
+          top: new THREE.Color('#1D2927'),
+          horizon: new THREE.Color('#2F3F3C'),
+          bottom: new THREE.Color('#192422'),
+          fog: new THREE.Color('#273533'),
+          sunColor: new THREE.Color('#F2D4A0'),
+          sunStrength: 0.4,
+          sunPos: new THREE.Vector3(3.6, 5.5, 5.8),
+          dirColor: new THREE.Color('#FFF4E4'),
+          dirIntensity: 1.62,
+          rimColor: new THREE.Color('#F0C9A0'),
+          rimIntensity: 1.05,
+          hemiSky: new THREE.Color('#8BA09A'),
+          hemiGround: new THREE.Color('#212E2B'),
+          hemiIntensity: 0.78,
+          fillColor: new THREE.Color('#EAB8C8'),
+          fillIntensity: 0.85,
+          beamOpacity: 0.06,
+          nightFactor: 0.25,
+        };
+
+      case 5:
+        // Ch 06: Warm Sunlit Stationery Desk (rich travertine & linen editorial shadows)
+        return {
+          top: new THREE.Color('#E3DAD0'),
+          horizon: new THREE.Color('#F4EDE3'),
+          bottom: new THREE.Color('#D2C7B9'),
+          fog: new THREE.Color('#EAE2D7'),
+          sunColor: new THREE.Color('#FFE8C4'),
+          sunStrength: 0.65,
+          sunPos: new THREE.Vector3(-5.2, 6.4, 3.8),
+          dirColor: new THREE.Color('#FFF2DF'),
+          dirIntensity: 1.46,
+          rimColor: new THREE.Color('#F2D6AE'),
+          rimIntensity: 0.72,
+          hemiSky: new THREE.Color('#F8F2EA'),
+          hemiGround: new THREE.Color('#847768'),
+          hemiIntensity: 0.72,
+          fillColor: new THREE.Color('#E8C5B8'),
+          fillIntensity: 0.36,
+          beamOpacity: 0.09,
+          nightFactor: 0,
+        };
+
+      case 6:
+      default: {
+        // Ch 07: Golden-Hour Sunset evolving seamlessly into Starry Midnight Garden
+        const tw = THREE.MathUtils.clamp(endingTwilight, 0, 1);
+        const goldTop = new THREE.Color('#CCA994');
+        const goldHor = new THREE.Color('#F0CBA8');
+        const goldBot = new THREE.Color('#B89C84');
+        const goldFog = new THREE.Color('#DFBE9E');
+
+        return {
+          top: goldTop.clone().lerp(nightTop, tw * 0.9),
+          horizon: goldHor.clone().lerp(new THREE.Color('#2C3344'), tw * 0.86),
+          bottom: goldBot.clone().lerp(nightBot, tw * 0.88),
+          fog: goldFog.clone().lerp(new THREE.Color('#212A38'), tw * 0.86),
+          sunColor: new THREE.Color('#FFCA80').lerp(new THREE.Color('#EBD2A0'), tw),
+          sunStrength: THREE.MathUtils.lerp(1.15, 0.42, tw),
+          sunPos: new THREE.Vector3(5.5, THREE.MathUtils.lerp(2.8, 6.4, tw), -6.0),
+          dirColor: new THREE.Color('#FFD096').lerp(new THREE.Color('#C4D4F0'), tw),
+          dirIntensity: THREE.MathUtils.lerp(1.55, 1.05, tw),
+          rimColor: new THREE.Color('#FFBE74').lerp(new THREE.Color('#EBD09B'), tw),
+          rimIntensity: THREE.MathUtils.lerp(1.15, 1.12, tw),
+          hemiSky: new THREE.Color('#FADEC0').lerp(new THREE.Color('#536B88'), tw),
+          hemiGround: new THREE.Color('#6F6655').lerp(new THREE.Color('#1B2A24'), tw),
+          hemiIntensity: THREE.MathUtils.lerp(0.76, 0.72, tw),
+          fillColor: new THREE.Color('#E8B4BE').lerp(new THREE.Color('#E0BE8E'), tw),
+          fillIntensity: THREE.MathUtils.lerp(0.55, 1.15, tw),
+          beamOpacity: THREE.MathUtils.lerp(0.18, 0.04, tw),
+          nightFactor: Math.max(0, (tw - 0.12) / 0.88),
+        };
+      }
     }
-
-    // Luxury perfume-campaign warm ivory morning sunlight
-    return {
-      top: new THREE.Color('#F4EAE0'),
-      horizon: new THREE.Color('#FFF9F1'),
-      bottom: new THREE.Color('#EAE0D3'),
-      fog: new THREE.Color('#FAF2E7'),
-      sunColor: new THREE.Color('#FFEED0'),
-      sunStrength: 1.05,
-      sunPos: new THREE.Vector3(4.6, 7.6, 4.0),
-      dirColor: new THREE.Color('#FFF6E8'),
-      dirIntensity: 2.15,
-      rimColor: new THREE.Color('#F8DFBA'),
-      rimIntensity: 1.35,
-      hemiSky: new THREE.Color('#FFFDF8'),
-      hemiGround: new THREE.Color('#A0AE98'),
-      hemiIntensity: 1.35,
-      fillColor: new THREE.Color('#F4CED9'),
-      fillIntensity: 0.92,
-      beamOpacity: chapter === 0 || chapter === 1 ? 0.16 : 0.09,
-      nightFactor: 0.0,
-    };
   }, [chapter, atmosphere, endingTwilight]);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
-    const k = 1 - Math.exp(-dt * 2.4);
+    const k = 1 - Math.exp(-dt * 2.5);
     const t = state.clock.elapsedTime;
 
     skyMat.uniforms.uTopColor.value.lerp(targets.top, k);
@@ -338,7 +455,7 @@ export const Lighting: React.FC<LightingProps> = ({
 
     if (moonRef.current) {
       const mMat = moonRef.current.material as THREE.MeshBasicMaterial;
-      mMat.opacity = THREE.MathUtils.lerp(mMat.opacity, targets.nightFactor * 0.96, k);
+      mMat.opacity = THREE.MathUtils.lerp(mMat.opacity, targets.nightFactor * 0.95, k);
       moonRef.current.visible = mMat.opacity > 0.01;
     }
 
@@ -387,14 +504,12 @@ export const Lighting: React.FC<LightingProps> = ({
 
   return (
     <>
-      <fogExp2 attach="fog" args={['#FAF2E7', 0.046]} />
+      <fogExp2 attach="fog" args={['#EFE9DF', 0.044]} />
 
-      {/* Atmospheric gradient sky dome */}
       <mesh material={skyMat} scale={[44, 44, 44]} frustumCulled={false}>
         <sphereGeometry args={[1, 24, 16]} />
       </mesh>
 
-      {/* Diagonal soft golden morning volumetric sunbeams */}
       <group position={[1.4, 2.2, -4.6]} rotation={[0, 0, -0.44]}>
         <mesh material={sunbeamMat} position={[-1.4, 0, 0]}>
           <planeGeometry args={[2.1, 10]} />
@@ -404,7 +519,6 @@ export const Lighting: React.FC<LightingProps> = ({
         </mesh>
       </group>
 
-      {/* Delicate glowing crescent moon for twilight / dreamy evening */}
       <mesh ref={moonRef} position={[-3.4, 3.65, -9.5]} visible={false}>
         <planeGeometry args={[2.1, 2.1]} />
         <meshBasicMaterial
@@ -416,45 +530,41 @@ export const Lighting: React.FC<LightingProps> = ({
         />
       </mesh>
 
-      {/* Twinkling sky stars */}
       <points ref={starsRef} geometry={starsGeo} material={starsMat} visible={false} frustumCulled={false} />
 
-      {/* Natural botanical illumination stack */}
-      <hemisphereLight ref={hemiLightRef} args={['#FFFDF8', '#A0AE98', 1.35]} />
+      <hemisphereLight ref={hemiLightRef} args={['#FAF6F0', '#6F836C', 0.74]} />
 
       <directionalLight
         ref={dirLightRef}
-        position={[4.6, 7.6, 4.0]}
-        intensity={2.15}
-        color="#FFF6E8"
+        position={[4.8, 6.8, 3.6]}
+        intensity={1.42}
+        color="#FFF3E0"
         castShadow={shadows}
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
         shadow-camera-near={1}
-        shadow-camera-far={22}
-        shadow-camera-left={-6}
-        shadow-camera-right={6}
-        shadow-camera-top={6}
-        shadow-camera-bottom={-6}
+        shadow-camera-far={24}
+        shadow-camera-left={-6.5}
+        shadow-camera-right={6.5}
+        shadow-camera-top={6.5}
+        shadow-camera-bottom={-6.5}
         shadow-bias={-0.0004}
       />
 
-      {/* Strong luminous backlight powering SSS petal translucency */}
       <directionalLight
         ref={rimLightRef}
         position={[-4.5, 4.4, -5.8]}
-        intensity={1.35}
-        color="#F8DFBA"
+        intensity={0.82}
+        color="#F4D6AC"
       />
 
-      {/* Soft dusty-rose bounce fill */}
       <pointLight
         ref={fillLightRef}
-        position={[-2.6, 2.2, 3.2]}
-        intensity={0.92}
+        position={[-2.4, 2.2, 3.4]}
+        intensity={0.42}
         distance={13}
         decay={2}
-        color="#F4CED9"
+        color="#EBBAC9"
       />
     </>
   );

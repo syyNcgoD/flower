@@ -3,7 +3,11 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { Flower } from '../three/Flower';
 import { Butterfly } from '../three/Butterfly';
-import { createLeafGeometry, createSeamlessGroundMaterial } from '../three/PetalGeometry';
+import {
+  createLeafGeometry,
+  createTerrainGeometry,
+  getMeadowGroundTexture,
+} from '../three/PetalGeometry';
 
 interface IntroSceneProps {
   active: boolean;
@@ -46,35 +50,42 @@ export const IntroScene: React.FC<IntroSceneProps> = ({
   const groupRef = useRef<THREE.Group>(null);
   const visibilityScale = useRef(active ? 1 : 0);
 
-  const { groundMat, fgLeafGeo, fgLeafMat, signTex } = useMemo(() => {
-    const gMat = createSeamlessGroundMaterial('#EAE2D4', '#FAF2E6');
+  const { terrainGeo, terrainMat, fgLeafGeo, fgLeafMat, signTex } = useMemo(() => {
+    const tGeo = createTerrainGeometry(7.2, 0.24);
+    const tTex = getMeadowGroundTexture(false);
+    const tMat = new THREE.MeshStandardMaterial({
+      map: tTex,
+      color: '#C7D3BE',
+      roughness: 0.94,
+      metalness: 0,
+    });
     const lGeo = createLeafGeometry({
-      length: 0.95,
-      width: 0.24,
+      length: 0.92,
+      width: 0.22,
       arch: 0.3,
-      fold: 0.032,
-      baseColor: '#3C5343',
-      tipColor: '#9BB095',
+      fold: 0.03,
+      twist: 0.2,
+      baseColor: '#354D3C',
+      tipColor: '#8CA38A',
     });
     const lMat = new THREE.MeshStandardMaterial({
       vertexColors: true,
-      roughness: 0.62,
-      transparent: true,
-      opacity: 0.88,
+      roughness: 0.65,
       side: THREE.DoubleSide,
     });
     const sTex = createGardenSignTexture('ATENA');
-    return { groundMat: gMat, fgLeafGeo: lGeo, fgLeafMat: lMat, signTex: sTex };
+    return { terrainGeo: tGeo, terrainMat: tMat, fgLeafGeo: lGeo, fgLeafMat: lMat, signTex: sTex };
   }, []);
 
   useEffect(() => {
     return () => {
-      groundMat.dispose();
+      terrainGeo.dispose();
+      terrainMat.dispose();
       fgLeafGeo.dispose();
       fgLeafMat.dispose();
       signTex.dispose();
     };
-  }, [groundMat, fgLeafGeo, fgLeafMat, signTex]);
+  }, [terrainGeo, terrainMat, fgLeafGeo, fgLeafMat, signTex]);
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -92,154 +103,169 @@ export const IntroScene: React.FC<IntroSceneProps> = ({
   });
 
   return (
-    <group ref={groupRef} position={[0, -0.88, 0]}>
-      {/* Seamless sunlit morning mist floor */}
-      <mesh position={[0, -0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} material={groundMat}>
-        <circleGeometry args={[6.2, 42]} />
+    <group ref={groupRef} position={[0, -0.82, 0]}>
+      {/* Real sculpted mossy garden terrain receiving directional shadows (stems deeply rooted!) */}
+      <mesh
+        geometry={terrainGeo}
+        material={terrainMat}
+        position={[0, -0.1, -0.4]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        receiveShadow
+      />
+
+      {/* Natural mossy flat garden stones grounding the hero rosebud */}
+      <mesh position={[-0.42, 0.1, 0.34]} scale={[1.3, 0.32, 0.9]} receiveShadow castShadow>
+        <dodecahedronGeometry args={[0.16, 1]} />
+        <meshStandardMaterial color="#D8D2C5" roughness={0.92} />
+      </mesh>
+      <mesh position={[0.48, 0.08, 0.28]} scale={[1.1, 0.28, 0.8]} receiveShadow>
+        <dodecahedronGeometry args={[0.13, 1]} />
+        <meshStandardMaterial color="#CFC9BC" roughness={0.92} />
       </mesh>
 
-      {/* HERO CENTERPIECE: Sculpted English Garden Rose bud (smooth teardrop when closed, lush swirl when opened) */}
+      {/* HERO CENTERPIECE: Sculpted dew-kissed English Garden Rose bud */}
       <Flower
         species="rose"
-        position={[0, -0.04, 0.05]}
+        position={[0, 0.04, 0.06]}
         headTilt={[0.26, 0, 0]}
-        scale={1.34}
-        stemHeight={0.94}
-        stemBend={[0.04, 0.02]}
-        bloomProgress={budOpening ? 0.98 : 0.12}
-        color="#F3C1D1"
-        accentColor="#C9738F"
-        windStrength={0.55}
+        scale={1.26}
+        stemHeight={0.92}
+        stemBend={[0.05, 0.03]}
+        bloomProgress={budOpening ? 0.96 : 0.16}
+        color="#EBA9BE"
+        accentColor="#B95C7C"
+        showDewdrops
+        windStrength={0.5}
         windPhase={0.3}
         interactive
         onClick={() => onBudClick()}
         reducedMotion={reducedMotion}
       />
 
-      {/* Harmonious companion cluster framing the hero rosebud */}
+      {/* Companion blooms rooted cleanly in the mossy mound */}
       <Flower
         species="tulip"
-        position={[-0.64, -0.06, -0.18]}
-        rotation={[0.05, 0.35, 0.14]}
-        headTilt={[0.22, 0, 0]}
-        scale={0.92}
+        position={[-0.62, 0.02, -0.18]}
+        rotation={[0.05, 0.35, 0.12]}
+        headTilt={[0.2, 0, 0]}
+        scale={0.88}
         stemHeight={0.86}
         stemBend={[-0.1, 0.04]}
-        color="#FFFBF5"
-        accentColor="#E8B2C2"
-        bloomProgress={budOpening ? 0.95 : 0.35}
-        windStrength={0.75}
+        color="#FBF3E8"
+        accentColor="#DF96AE"
+        bloomProgress={budOpening ? 0.94 : 0.32}
+        windStrength={0.72}
         windPhase={1.2}
         reducedMotion={reducedMotion}
       />
       <Flower
         species="lavender"
-        position={[0.68, -0.06, -0.24]}
-        rotation={[-0.04, -0.28, -0.14]}
-        scale={0.9}
-        stemHeight={1.04}
+        position={[0.66, 0.02, -0.22]}
+        rotation={[-0.04, -0.28, -0.12]}
+        scale={0.88}
+        stemHeight={1.02}
         stemBend={[0.11, -0.03]}
         bloomProgress={budOpening ? 1 : 0.78}
-        windStrength={0.85}
+        windStrength={0.82}
         windPhase={2.2}
         reducedMotion={reducedMotion}
       />
       <Flower
         species="gypsophila"
-        position={[-0.36, -0.06, -0.32]}
-        rotation={[0, 0.4, 0.12]}
-        scale={0.95}
-        stemHeight={0.98}
+        position={[-0.36, 0.02, -0.3]}
+        rotation={[0, 0.4, 0.1]}
+        scale={0.9}
+        stemHeight={0.96}
         stemBend={[-0.08, -0.04]}
-        windStrength={0.9}
+        windStrength={0.85}
         windPhase={2.8}
         reducedMotion={reducedMotion}
       />
       <Flower
         species="eucalyptus"
-        position={[0.42, -0.06, -0.44]}
-        rotation={[-0.08, -0.5, -0.18]}
-        scale={0.96}
-        stemHeight={1.12}
+        position={[0.42, 0.0, -0.42]}
+        rotation={[-0.08, -0.5, -0.16]}
+        scale={0.92}
+        stemHeight={1.1}
         stemBend={[0.12, -0.06]}
-        windStrength={0.75}
+        windStrength={0.72}
         windPhase={0.9}
         reducedMotion={reducedMotion}
       />
 
-      {/* Misty background botanical depth layer */}
+      {/* Misty background botanical depth */}
       <Flower
         species="eucalyptus"
-        position={[-1.45, -0.12, -1.4]}
-        rotation={[0.05, 0.6, 0.2]}
-        scale={1.08}
-        stemHeight={1.38}
+        position={[-1.45, -0.05, -1.45]}
+        rotation={[0.05, 0.6, 0.18]}
+        scale={1.06}
+        stemHeight={1.36}
         stemBend={[-0.14, 0.05]}
-        windStrength={0.65}
+        windStrength={0.62}
         windPhase={3.5}
         reducedMotion={reducedMotion}
       />
       <Flower
         species="lavender"
-        position={[1.48, -0.12, -1.35]}
-        rotation={[-0.04, -0.4, -0.15]}
-        scale={1.05}
-        stemHeight={1.4}
+        position={[1.46, -0.05, -1.4]}
+        rotation={[-0.04, -0.4, -0.14]}
+        scale={1.04}
+        stemHeight={1.38}
         stemBend={[0.12, -0.04]}
-        windStrength={0.7}
+        windStrength={0.68}
         windPhase={4.1}
         reducedMotion={reducedMotion}
       />
       <Flower
         species="peony"
-        position={[-1.15, -0.12, -1.1]}
-        headTilt={[0.25, 0.25, 0]}
-        scale={0.86}
+        position={[-1.12, -0.04, -1.12]}
+        headTilt={[0.26, 0.25, 0]}
+        scale={0.84}
         stemHeight={1.02}
-        color="#F5D3DE"
-        accentColor="#D488A1"
-        bloomProgress={0.72}
-        windStrength={0.6}
+        color="#EEB6C8"
+        accentColor="#C46B8A"
+        bloomProgress={0.76}
+        windStrength={0.58}
         windPhase={1.9}
         reducedMotion={reducedMotion}
       />
 
-      {/* Foreground cinematic depth framing leaves (lower corners, creating lush lens parallax) */}
+      {/* Foreground depth framing leaves */}
       <mesh
         geometry={fgLeafGeo}
         material={fgLeafMat}
-        position={[-1.65, -0.25, 1.55]}
+        position={[-1.65, -0.12, 1.55]}
         rotation={[0.45, 0.72, -0.42]}
       />
       <mesh
         geometry={fgLeafGeo}
         material={fgLeafMat}
-        position={[1.68, -0.28, 1.5]}
+        position={[1.68, -0.14, 1.5]}
         rotation={[0.48, -0.82, 0.45]}
         scale={0.92}
       />
 
-      {/* Subtle engraved miniature brass-and-ivory garden stake sign: "ATENA" */}
-      <group position={[-0.96, 0.0, 0.42]} rotation={[0.06, 0.32, 0.04]}>
-        <mesh position={[0, 0.16, 0]}>
+      {/* Handcrafted brass & ivory garden marker rooted in moss: "ATENA" */}
+      <group position={[-0.96, 0.06, 0.42]} rotation={[0.06, 0.34, 0.04]}>
+        <mesh position={[0, 0.16, 0]} castShadow>
           <cylinderGeometry args={[0.009, 0.011, 0.38, 6]} />
           <meshStandardMaterial color="#BFA272" roughness={0.42} metalness={0.45} />
         </mesh>
         <mesh position={[0, 0.34, 0.008]} castShadow>
           <boxGeometry args={[0.38, 0.145, 0.012]} />
-          <meshStandardMaterial map={signTex} roughness={0.68} metalness={0.08} />
+          <meshStandardMaterial map={signTex} roughness={0.68} metalness={0.06} />
         </mesh>
       </group>
 
-      {/* Graceful butterfly gliding gently in the morning sunbeam */}
+      {/* Restrained delicate butterfly */}
       <Butterfly
-        center={[0.98, 1.32, -0.45]}
-        orbitRadius={[0.85, 0.24, 0.52]}
-        speed={0.42}
+        center={[0.96, 1.24, -0.42]}
+        orbitRadius={[0.8, 0.22, 0.48]}
+        speed={0.4}
         phase={1.1}
-        scale={0.82}
-        primaryColor="#F3C1D1"
-        accentColor="#D9C49A"
+        scale={0.56}
+        primaryColor="#EFC0D0"
+        accentColor="#D4BC8B"
         reducedMotion={reducedMotion}
         visible={active}
       />
