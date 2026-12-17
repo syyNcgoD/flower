@@ -376,11 +376,15 @@ export function createPetalGeometry(opts: PetalGeometryOptions = {}): THREE.Buff
   for (let iv = 0; iv <= segmentsV; iv++) {
     const v = iv / segmentsV;
 
-    // Silky obovate / rounded-spoon petal contour
-    const sinProfile = Math.sin(Math.min(1, v * 0.992) * Math.PI);
+    // Smooth non-degenerate obovate botanical petal contour:
+    // - Starts with a subtle 0.11*width receptacle claw at v=0 (eliminates dark pinched base triangles)
+    // - Swells organically to peak fullness around v=0.65..0.76
+    // - Rounds smoothly across the crown at v=1
+    const baseClaw = 0.11 * (1 - v);
+    const sinProfile = Math.sin(Math.pow(v, 0.72) * Math.PI);
     const widthShape = Math.pow(Math.max(0, sinProfile), tipPointiness);
-    const upperFullness = 0.16 + 0.84 * Math.pow(v, 0.36);
-    const halfW = width * 0.5 * widthShape * upperFullness;
+    const upperFullness = 0.24 + 0.76 * Math.pow(v, 0.32);
+    const halfW = width * 0.5 * (baseClaw + widthShape * upperFullness);
 
     if (v < 0.42) {
       tmpColor.lerpColors(cBase, cMid, v / 0.42);
@@ -389,7 +393,7 @@ export function createPetalGeometry(opts: PetalGeometryOptions = {}): THREE.Buff
     }
 
     // Natural inner floral throat shadow so layered petals always read with lush 3D sculptural depth
-    const ao = THREE.MathUtils.lerp(throatShadow, 1.0, Math.pow(v, 0.58));
+    const ao = THREE.MathUtils.lerp(throatShadow, 1.0, Math.pow(v, 0.55));
 
     for (let iu = 0; iu <= segmentsU; iu++) {
       const uNorm = iu / segmentsU;
@@ -399,17 +403,19 @@ export function createPetalGeometry(opts: PetalGeometryOptions = {}): THREE.Buff
       const x = u * halfW * asym;
 
       // Smooth rounded upper petal edge + optional soft rose heart cleft
-      const crownRound = (1 - Math.sqrt(Math.max(0, 1 - u * u * 0.36))) * 0.045 * length * v;
+      const crownRound = (1 - Math.sqrt(Math.max(0, 1 - u * u * 0.42))) * 0.055 * length * Math.pow(v, 1.15);
       const cleft = heartNotch * Math.exp(-u * u * 16) * Math.pow(v, 3) * length;
       const y = v * length - crownRound - cleft;
 
-      // TRUE CONVEX CUPPING: center spine bulges gently OUTWARD (+Z), left/right margins hug INWARD (-Z)
+      // Restrained natural botanical spoon curvature (ZERO bubble inflation or neighbor clipping):
+      // - `bellyZ`: gentle outward radial bow along petal length
+      // - `cupZ`: side margins hug softly inward (-Z) around the flower heart relative to center spine
       const bellyZ = Math.sin(v * Math.PI) * archBelly;
-      const cupZ = (1 - u * u) * cupDepth * Math.sin(v * Math.PI * 0.92);
+      const cupZ = -(u * u) * cupDepth * Math.sin(Math.pow(v, 0.78) * Math.PI);
 
       // Velvety upper lip curl (positive rolls top rim gracefully outward; negative hugs bud inward)
       const lipT = Math.max(0, (v - 0.62) / 0.38);
-      const lipCurlZ = Math.pow(lipT, 2.2) * tipCurl * (1 - u * u * 0.35);
+      const lipCurlZ = Math.pow(lipT, 2.0) * tipCurl * (1 - u * u * 0.45);
 
       // Ultra-soft longitudinal silk flutes & gentle organic margin wave
       const veins = Math.cos(u * Math.PI * 3.0) * veinDepth * Math.sin(v * Math.PI);

@@ -1,29 +1,51 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { MusicTrackId } from '../config/universe';
 
 export interface GardenAudioApi {
   enabled: boolean;
+  muted: boolean;
+  track: MusicTrackId;
+  volume: number;
   toggle: () => void;
+  play: () => void;
+  pause: () => void;
+  toggleMute: () => void;
+  setTrack: (track: MusicTrackId) => void;
+  setVolume: (vol: number) => void;
   playBloomChime: (index?: number) => void;
   playSparkle: () => void;
   playPaperOpen: () => void;
   playRibbonSwish: () => void;
   playSoftTransition: () => void;
+  playWaterDrop: () => void;
 }
 
-// D major pentatonic frequencies for peaceful, non-melodramatic botanical chimes
-const PENTATONIC_HZ = [293.66, 329.63, 369.99, 440.0, 493.88, 587.33, 659.25, 739.99];
+const PENTATONIC_D = [293.66, 329.63, 369.99, 440.0, 493.88, 587.33, 659.25, 739.99];
+const NIGHT_CHORDS = [220.0, 261.63, 329.63, 392.0, 493.88, 587.33];
 
+/**
+ * 100% original Web Audio API procedural soundscape & Magical Music Box engine.
+ * Muted/stopped by default; never autoplays without explicit user gesture.
+ */
 export function useAudio(): GardenAudioApi {
   const [enabled, setEnabled] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [track, setTrack] = useState<MusicTrackId>('piano');
+  const [volume, setVolumeState] = useState(0.55);
+
   const ctxRef = useRef<AudioContext | null>(null);
   const masterGainRef = useRef<GainNode | null>(null);
+  const ambientNoiseGainRef = useRef<GainNode | null>(null);
+  const ambientFilterRef = useRef<BiquadFilterNode | null>(null);
   const windSourceRef = useRef<AudioBufferSourceNode | null>(null);
   const ambientTimerRef = useRef<number | null>(null);
+  const stepRef = useRef(0);
 
   const ensureContext = useCallback(() => {
     if (ctxRef.current) return ctxRef.current;
     const AudioCtx =
-      window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return null;
 
     const ctx = new AudioCtx();
@@ -34,20 +56,26 @@ export function useAudio(): GardenAudioApi {
     ctxRef.current = ctx;
     masterGainRef.current = master;
 
-    // Gentle synthesized breeze (softly low-pass filtered pink noise with slow LFO)
+    // Synthesize smooth stereo-like pink noise buffer for wind, rain, forest, and stream layers
     const bufferSize = ctx.sampleRate * 4;
     const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
     const data = noiseBuffer.getChannelData(0);
-    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+    let b0 = 0,
+      b1 = 0,
+      b2 = 0,
+      b3 = 0,
+      b4 = 0,
+      b5 = 0,
+      b6 = 0;
     for (let i = 0; i < bufferSize; i++) {
       const white = Math.random() * 2 - 1;
       b0 = 0.99886 * b0 + white * 0.0555179;
       b1 = 0.99332 * b1 + white * 0.0750759;
-      b2 = 0.96900 * b2 + white * 0.1538520;
-      b3 = 0.86650 * b3 + white * 0.3104856;
-      b4 = 0.55000 * b4 + white * 0.5329522;
-      b5 = -0.7616 * b5 - white * 0.0168980;
-      data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.035;
+      b2 = 0.969 * b2 + white * 0.153852;
+      b3 = 0.8665 * b3 + white * 0.3104856;
+      b4 = 0.55 * b4 + white * 0.5329522;
+      b5 = -0.7616 * b5 - white * 0.016898;
+      data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.045;
       b6 = white * 0.115926;
     }
 
@@ -57,62 +85,176 @@ export function useAudio(): GardenAudioApi {
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(420, ctx.currentTime);
-    filter.Q.setValueAtTime(0.85, ctx.currentTime);
+    filter.frequency.setValueAtTime(480, ctx.currentTime);
+    filter.Q.setValueAtTime(0.75, ctx.currentTime);
 
     const lfo = ctx.createOscillator();
     lfo.frequency.setValueAtTime(0.11, ctx.currentTime);
     const lfoGain = ctx.createGain();
-    lfoGain.gain.setValueAtTime(160, ctx.currentTime);
+    lfoGain.gain.setValueAtTime(140, ctx.currentTime);
     lfo.connect(lfoGain);
     lfoGain.connect(filter.frequency);
     lfo.start();
 
-    const windGain = ctx.createGain();
-    windGain.gain.setValueAtTime(0.16, ctx.currentTime);
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.14, ctx.currentTime);
 
     wind.connect(filter);
-    filter.connect(windGain);
-    windGain.connect(master);
+    filter.connect(noiseGain);
+    noiseGain.connect(master);
     wind.start();
+
     windSourceRef.current = wind;
+    ambientFilterRef.current = filter;
+    ambientNoiseGainRef.current = noiseGain;
 
     return ctx;
   }, []);
 
-  const scheduleAmbientNote = useCallback(() => {
+  const scheduleTrackNote = useCallback((currentTrack: MusicTrackId) => {
     const ctx = ctxRef.current;
     const master = masterGainRef.current;
     if (!ctx || !master || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    const idx = stepRef.current++;
+
+    if (currentTrack === 'piano') {
+      // Gentle felt-piano arpeggio motif
+      const pattern = [0, 2, 4, 6, 4, 3, 5, 2];
+      const freq = PENTATONIC_D[pattern[idx % pattern.length]];
+      const osc = ctx.createOscillator();
+      const overtone = ctx.createOscillator();
+      const env = ctx.createGain();
+
+      osc.type = 'triangle';
+      overtone.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      overtone.frequency.setValueAtTime(freq * 2, now);
+
+      const ovGain = ctx.createGain();
+      ovGain.gain.setValueAtTime(0.12, now);
+
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.exponentialRampToValueAtTime(0.09, now + 0.045);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + 2.8);
+
+      osc.connect(env);
+      overtone.connect(ovGain);
+      ovGain.connect(env);
+      env.connect(master);
+      osc.start(now);
+      overtone.start(now);
+      osc.stop(now + 2.95);
+      overtone.stop(now + 2.95);
+    } else if (currentTrack === 'rain') {
+      // Occasional soft glassy raindrop plink over rain layer
+      if (Math.random() > 0.3) {
+        const freq = 740 + Math.random() * 680;
+        const osc = ctx.createOscillator();
+        const env = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.78, now + 0.14);
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.exponentialRampToValueAtTime(0.035, now + 0.015);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+        osc.connect(env);
+        env.connect(master);
+        osc.start(now);
+        osc.stop(now + 0.28);
+      }
+    } else if (currentTrack === 'forest') {
+      // Gentle airy woodwind / soft harmonic bird chirp
+      if (idx % 2 === 0) {
+        const base = 523.25 + (idx % 3) * 65;
+        const osc = ctx.createOscillator();
+        const env = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(base, now);
+        osc.frequency.exponentialRampToValueAtTime(base * 1.18, now + 0.22);
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.exponentialRampToValueAtTime(0.04, now + 0.08);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
+        osc.connect(env);
+        env.connect(master);
+        osc.start(now);
+        osc.stop(now + 0.95);
+      }
+    } else if (currentTrack === 'night') {
+      // Dreamy low harmonic pad + soft starlight bell
+      const freq = NIGHT_CHORDS[idx % NIGHT_CHORDS.length];
+      const osc = ctx.createOscillator();
+      const bell = ctx.createOscillator();
+      const env = ctx.createGain();
+      const bellEnv = ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq * 0.5, now);
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.exponentialRampToValueAtTime(0.06, now + 0.8);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + 4.4);
+
+      bell.type = 'sine';
+      bell.frequency.setValueAtTime(freq * 2, now + 0.15);
+      bellEnv.gain.setValueAtTime(0.0001, now + 0.15);
+      bellEnv.gain.exponentialRampToValueAtTime(0.032, now + 0.2);
+      bellEnv.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
+
+      osc.connect(env);
+      bell.connect(bellEnv);
+      env.connect(master);
+      bellEnv.connect(master);
+      osc.start(now);
+      bell.start(now + 0.15);
+      osc.stop(now + 4.5);
+      bell.stop(now + 2.3);
+    } else {
+      // Nature stream + gentle bamboo wind chime
+      const freq = PENTATONIC_D[(idx * 2) % PENTATONIC_D.length];
+      const osc = ctx.createOscillator();
+      const env = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.exponentialRampToValueAtTime(0.048, now + 0.05);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + 1.9);
+      osc.connect(env);
+      env.connect(master);
+      osc.start(now);
+      osc.stop(now + 2.0);
+    }
+  }, []);
+
+  // Update noise filter character & cadence per track
+  useEffect(() => {
+    const ctx = ctxRef.current;
+    const filter = ambientFilterRef.current;
+    const noiseGain = ambientNoiseGainRef.current;
+    if (!ctx || !filter || !noiseGain) return;
 
     const now = ctx.currentTime;
-    const freq = PENTATONIC_HZ[Math.floor(Math.random() * PENTATONIC_HZ.length)];
-    const osc = ctx.createOscillator();
-    const sub = ctx.createOscillator();
-    const env = ctx.createGain();
-
-    osc.type = 'sine';
-    sub.type = 'triangle';
-    osc.frequency.setValueAtTime(freq, now);
-    sub.frequency.setValueAtTime(freq * 2, now);
-
-    const subGain = ctx.createGain();
-    subGain.gain.setValueAtTime(0.08, now);
-
-    env.gain.setValueAtTime(0.0001, now);
-    env.gain.exponentialRampToValueAtTime(0.065, now + 0.35);
-    env.gain.exponentialRampToValueAtTime(0.0001, now + 3.6);
-
-    osc.connect(env);
-    sub.connect(subGain);
-    subGain.connect(env);
-    env.connect(master);
-
-    osc.start(now);
-    sub.start(now);
-    osc.stop(now + 3.8);
-    sub.stop(now + 3.8);
-  }, []);
+    if (track === 'rain') {
+      filter.type = 'lowpass';
+      filter.frequency.setTargetAtTime(1650, now, 0.4);
+      noiseGain.gain.setTargetAtTime(0.42, now, 0.4);
+    } else if (track === 'forest') {
+      filter.type = 'bandpass';
+      filter.frequency.setTargetAtTime(560, now, 0.4);
+      noiseGain.gain.setTargetAtTime(0.24, now, 0.4);
+    } else if (track === 'nature') {
+      filter.type = 'bandpass';
+      filter.frequency.setTargetAtTime(860, now, 0.4);
+      noiseGain.gain.setTargetAtTime(0.28, now, 0.4);
+    } else if (track === 'night') {
+      filter.type = 'lowpass';
+      filter.frequency.setTargetAtTime(340, now, 0.4);
+      noiseGain.gain.setTargetAtTime(0.09, now, 0.4);
+    } else {
+      filter.type = 'bandpass';
+      filter.frequency.setTargetAtTime(420, now, 0.4);
+      noiseGain.gain.setTargetAtTime(0.11, now, 0.4);
+    }
+  }, [track, enabled]);
 
   useEffect(() => {
     if (!enabled) {
@@ -132,14 +274,18 @@ export function useAudio(): GardenAudioApi {
     if (ctx.state === 'suspended') {
       ctx.resume().catch(() => {});
     }
-    masterGainRef.current.gain.setTargetAtTime(0.55, ctx.currentTime, 0.45);
+    const targetGain = muted ? 0.0001 : Math.max(0.02, volume);
+    masterGainRef.current.gain.setTargetAtTime(targetGain, ctx.currentTime, 0.35);
 
-    scheduleAmbientNote();
+    const intervalMs =
+      track === 'piano' ? 1650 : track === 'rain' ? 950 : track === 'night' ? 3200 : 2400;
+
+    scheduleTrackNote(track);
     ambientTimerRef.current = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
-        scheduleAmbientNote();
+        scheduleTrackNote(track);
       }
-    }, 4600);
+    }, intervalMs);
 
     return () => {
       if (ambientTimerRef.current !== null) {
@@ -147,18 +293,14 @@ export function useAudio(): GardenAudioApi {
         ambientTimerRef.current = null;
       }
     };
-  }, [enabled, ensureContext, scheduleAmbientNote]);
+  }, [enabled, muted, volume, track, ensureContext, scheduleTrackNote]);
 
-  // Pause audio cleanly if tab is hidden
   useEffect(() => {
     const onVis = () => {
       const ctx = ctxRef.current;
       if (!ctx || !enabled) return;
-      if (document.hidden) {
-        ctx.suspend().catch(() => {});
-      } else {
-        ctx.resume().catch(() => {});
-      }
+      if (document.hidden) ctx.suspend().catch(() => {});
+      else ctx.resume().catch(() => {});
     };
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
@@ -176,18 +318,27 @@ export function useAudio(): GardenAudioApi {
     };
   }, []);
 
-  const toggle = useCallback(() => {
-    setEnabled((prev) => !prev);
+  const toggle = useCallback(() => setEnabled((prev) => !prev), []);
+  const play = useCallback(() => {
+    setMuted(false);
+    setEnabled(true);
   }, []);
+  const pause = useCallback(() => setEnabled(false), []);
+  const toggleMute = useCallback(() => setMuted((m) => !m), []);
+  const setVolume = useCallback((v: number) => {
+    const clamped = Math.max(0, Math.min(1, v));
+    setVolumeState(clamped);
+    if (clamped > 0 && muted) setMuted(false);
+  }, [muted]);
 
   const playBloomChime = useCallback(
     (index = 0) => {
-      if (!enabled) return;
+      if (!enabled || muted) return;
       const ctx = ctxRef.current;
       const master = masterGainRef.current;
       if (!ctx || !master) return;
       const now = ctx.currentTime;
-      const baseFreq = PENTATONIC_HZ[index % PENTATONIC_HZ.length];
+      const baseFreq = PENTATONIC_D[index % PENTATONIC_D.length];
       [baseFreq, baseFreq * 1.25, baseFreq * 1.5].forEach((freq, i) => {
         const osc = ctx.createOscillator();
         const env = ctx.createGain();
@@ -202,11 +353,11 @@ export function useAudio(): GardenAudioApi {
         osc.stop(now + i * 0.085 + 1.75);
       });
     },
-    [enabled]
+    [enabled, muted]
   );
 
   const playSparkle = useCallback(() => {
-    if (!enabled) return;
+    if (!enabled || muted) return;
     const ctx = ctxRef.current;
     const master = masterGainRef.current;
     if (!ctx || !master) return;
@@ -224,10 +375,10 @@ export function useAudio(): GardenAudioApi {
       osc.start(now + i * 0.06);
       osc.stop(now + i * 0.06 + 0.95);
     });
-  }, [enabled]);
+  }, [enabled, muted]);
 
   const playPaperOpen = useCallback(() => {
-    if (!enabled) return;
+    if (!enabled || muted) return;
     const ctx = ctxRef.current;
     const master = masterGainRef.current;
     if (!ctx || !master) return;
@@ -256,10 +407,10 @@ export function useAudio(): GardenAudioApi {
     filter.connect(gain);
     gain.connect(master);
     src.start(now);
-  }, [enabled]);
+  }, [enabled, muted]);
 
   const playRibbonSwish = useCallback(() => {
-    if (!enabled) return;
+    if (!enabled || muted) return;
     const ctx = ctxRef.current;
     const master = masterGainRef.current;
     if (!ctx || !master) return;
@@ -282,10 +433,10 @@ export function useAudio(): GardenAudioApi {
     filter.connect(gain);
     gain.connect(master);
     src.start(now);
-  }, [enabled]);
+  }, [enabled, muted]);
 
   const playSoftTransition = useCallback(() => {
-    if (!enabled) return;
+    if (!enabled || muted) return;
     const ctx = ctxRef.current;
     const master = masterGainRef.current;
     if (!ctx || !master) return;
@@ -302,15 +453,44 @@ export function useAudio(): GardenAudioApi {
     env.connect(master);
     osc.start(now);
     osc.stop(now + 1.35);
-  }, [enabled]);
+  }, [enabled, muted]);
+
+  const playWaterDrop = useCallback(() => {
+    if (!enabled || muted) return;
+    const ctx = ctxRef.current;
+    const master = masterGainRef.current;
+    if (!ctx || !master) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const env = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(980, now + 0.12);
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.exponentialRampToValueAtTime(0.08, now + 0.02);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+    osc.connect(env);
+    env.connect(master);
+    osc.start(now);
+    osc.stop(now + 0.3);
+  }, [enabled, muted]);
 
   return {
     enabled,
+    muted,
+    track,
+    volume,
     toggle,
+    play,
+    pause,
+    toggleMute,
+    setTrack,
+    setVolume,
     playBloomChime,
     playSparkle,
     playPaperOpen,
     playRibbonSwish,
     playSoftTransition,
+    playWaterDrop,
   };
 }

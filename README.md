@@ -1,82 +1,40 @@
-# Atena's Secret Garden — باغ مخفی آتنا
+# Atena's Universe 2.0 — دنیای فقط برای آتنا
 
-A cinematic, interactive 3D botanical gift experience built in React, TypeScript, Three.js, React Three Fiber, and Web Audio API. Every botanical element—petals, stems, leaves, butterflies, wrapping paper, wax-sealed envelope, and ambient soundscape—is generated procedurally with zero backend services, zero tracking, and self-hosted Persian typography.
+An expansive, interactive 3D and illustrated digital botanical universe crafted exclusively for Atena in Persian (RTL), preserving 100% of the original 7-chapter 3D Secret Garden while adding 9 new interactive realms, four seasons, mood adaptation, a virtual florist studio, a growing greenhouse, a magical music box, Open-When letters, an interactive starry sky, a wishing fountain, a memory tree, a virtual companion, 6 relaxing mini-games, daily surprises, a personal scrapbook collection, and PWA support.
 
 ---
 
-## 1. Installing Dependencies
+## 1. Local Development & Build Commands
 
-Requires **Node.js 18+** (tested with Node 24) and **npm 9+**.
-
-```bash
-npm install
-```
-
-## 2. Running Locally
-
-Start the Vite development server:
+Requires **Node.js 18+** and **npm 9+**.
 
 ```bash
-npm run dev
+npm install      # Install dependencies
+npm run dev      # Start local dev server at http://localhost:5173
+npm run build    # Run tsc -b && vite build -> outputs static site into dist/
+npm run preview  # Preview the production dist/ bundle locally
 ```
 
-Open `http://localhost:5173` in your browser. To test on a phone on the same Wi-Fi network, Vite exposes the local network URL automatically (`--host` is enabled in `vite.config.ts`).
+## 2. World Architecture (10 Interactive Realms)
 
-## 3. Building the Production Version
+1. **باغ اصلی (`main-garden`)**: The full 7-chapter WebGL/Three.js procedural 3D botanical garden, interactive bloom wishes, couture bouquet, `ATENA` floral sculpture, wax-sealed letter, 3-style PNG postcard studio, and Golden Key #1.
+2. **گل‌فروشی آتنا (`flower-shop`)**: Virtual florist with 16 flower varieties, color swatches, 6 wrapping papers, 6 silk ribbons, 6 accessories, personal message card, collection saving, PNG export, and Golden Key #2.
+3. **خانه نامه‌ها (`letter-house`)**: 10 sealed "Open When" envelopes with realistic flap-opening animations and heartfelt Persian letters.
+4. **دریاچه ماه (`moon-lake`)**: 6 relaxing botanical mini-games with collectible rewards and Golden Key #3.
+5. **چشمه آرزوها (`wishing-fountain`)**: Animated ripple fountain turning private local wishes into glowing butterflies.
+6. **درخت خاطرات (`memory-tree`)**: Interactive glowing memory blossoms with photos, dates, captions, and Golden Key #4.
+7. **آسمان ستاره‌ها (`atena-sky`)**: Interactive Canvas night sky with 24 message stars, custom constellation builder, animated `ATENA` starlight constellation, shooting star wishes, and Golden Key #5.
+8. **گلخانه جادویی (`magic-greenhouse`)**: Seed planting, watering, 4 growth stages, rare flower discoveries, and customizable decorations (flowers never die).
+9. **خانه حیوان کوچولو (`pet-house`)**: Expressive animated virtual companion (white bunny, kitten, or magical fox) with naming, feeding, petting, playing, resting, and accessories.
+10. **اتاق مخفی (`secret-room`)**: Unlockable 2,000-particle luminous rose chamber unlocked once all 5 golden keys are found.
 
-Run TypeScript type-checking and build the optimized static production bundle into `dist/`:
+## 3. Customizing Messages, Dates & Memories
 
-```bash
-npm run build
-```
+- **All Universe copy, 16 flowers, 10 letters, 120 daily surprises, stars, and special occasions:** `src/config/universe.ts` (including `SPECIAL_OCCASIONS_CONFIG.atenaBirthday` and `personalDates`).
+- **Original 3D Main Garden messages & palette:** `src/config/experience.ts`.
 
-Preview the production bundle locally:
+## 4. Vercel Hobby Deployment
 
-```bash
-npm run preview
-```
-
-## 4. Uploading the Repository to GitHub
-
-1. Initialize a Git repository (if not already initialized):
-   ```bash
-   git init
-   git add .
-   git commit -m "Initial release: Atena's Secret Garden"
-   ```
-2. Create a new repository on [GitHub](https://github.com/new) (you can make it private; Vercel Hobby supports deploying private repositories).
-3. Push your code:
-   ```bash
-   git branch -M main
-   git remote add origin https://github.com/<your-username>/<repo-name>.git
-   git push -u origin main
-   ```
-
-## 5. Importing the Repository into Vercel
-
-1. Sign in to [Vercel](https://vercel.com/) with your GitHub account.
-2. Click **Add New... → Project**.
-3. Select your GitHub repository and click **Import**.
-4. Choose a project name (for example, check availability of `a-garden-for-atena`, `atena-secret-garden`, `atena-in-bloom`, or `a-little-moment-for-atena`).
-
-## 6. Selecting the Vite Framework Preset
-
-- **Framework Preset:** `Vite`
-- **Build Command:** `npm run build`
-- **Output Directory:** `dist`
-- **Install Command:** `npm install`
-- **Environment Variables:** None required.
-
-## 7. Deploying the Website
-
-Click **Deploy**. Vercel will build the static site and publish it to a free `*.vercel.app` URL on the Hobby plan (subject to Vercel Hobby plan usage limits).
-
-> **Privacy Note:** This site sends `noindex, nofollow, noarchive` metadata and includes a disallow-all `robots.txt` to discourage search engine indexing, and collects zero analytics or personal data. However, a public Vercel URL is accessible to anyone who has the link—`noindex` is not access control.
-
-## 8. Updating Atena's Messages or Palette Later
-
-All visible Persian messages, chapter labels, recipient name, flower wishes, Easter egg whispers, and color palette tokens live in a single centralized configuration file:
-
-- `src/config/experience.ts`
-
-Edit any text, color hex, or flower species in `src/config/experience.ts`, commit, and push to GitHub—Vercel will automatically redeploy.
+1. Push the repository to GitHub.
+2. Import into Vercel (`Vite` preset, Build Command `npm run build`, Output Directory `dist`, zero environment variables required).
+3. Deploy — fully static with zero backend or paid dependencies.

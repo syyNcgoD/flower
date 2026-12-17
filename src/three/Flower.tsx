@@ -236,37 +236,37 @@ export const Flower: React.FC<FlowerProps> = ({
     if (species === 'rose') {
       // English Garden Rose (David Austin): velvety cupped inner spiral + gracefully recurved outer guard petals
       outerGeo = createPetalGeometry({
-        length: 0.36,
-        width: 0.33,
-        cupDepth: 0.095,
-        archBelly: 0.085,
-        tipCurl: 0.072, // Velvety rolled outer lip!
-        ruffleAmp: 0.006,
+        length: 0.35,
+        width: 0.31,
+        cupDepth: 0.048,
+        archBelly: 0.042,
+        tipCurl: 0.036,
+        ruffleAmp: 0.004,
         ruffleFreq: 1.5,
-        heartNotch: 0.028,
-        asymBias: 0.04,
-        tipPointiness: 0.44,
+        heartNotch: 0.024,
+        asymBias: 0.035,
+        tipPointiness: 0.46,
         baseColor: secondaryColor,
         midColor: primaryColor,
         tipColor: '#FCECF0',
-        throatShadow: 0.64,
+        throatShadow: 0.68,
         segmentsU: 16,
         segmentsV: 18,
       });
       innerGeo = createPetalGeometry({
-        length: 0.29,
-        width: 0.25,
-        cupDepth: 0.105,
-        archBelly: 0.09,
-        tipCurl: -0.022, // Hugs inward cleanly into a smooth teardrop rosebud dome!
-        ruffleAmp: 0.003,
+        length: 0.28,
+        width: 0.23,
+        cupDepth: 0.042,
+        archBelly: 0.036,
+        tipCurl: -0.014,
+        ruffleAmp: 0.002,
         ruffleFreq: 1.2,
-        heartNotch: 0.015,
-        tipPointiness: 0.48,
+        heartNotch: 0.012,
+        tipPointiness: 0.5,
         baseColor: '#9F4566',
         midColor: secondaryColor,
         tipColor: primaryColor,
-        throatShadow: 0.58,
+        throatShadow: 0.64,
         segmentsU: 14,
         segmentsV: 16,
       });
@@ -278,13 +278,13 @@ export const Flower: React.FC<FlowerProps> = ({
         specs.push({
           angle: i * goldenAngle,
           tier: t < 0.45 ? 0 : 1,
-          // Smooth layered bud: inner petals tight upright, outer guard petals gently cradling
-          closedTilt: THREE.MathUtils.lerp(-0.18, 0.06, Math.pow(t, 0.9)),
-          openTilt: THREE.MathUtils.lerp(-0.08, 0.78, Math.pow(t, 1.1)),
-          scale: THREE.MathUtils.lerp(0.54, 1.08, Math.pow(t, 0.72)),
-          yOffset: THREE.MathUtils.lerp(0.048, -0.004, t),
-          zOffset: 0.014 + t * 0.068,
-          roll: Math.sin(i * 2.1) * 0.035,
+          // Non-negative Right-Hand Rule tilts so inner petals NEVER impale through center axis
+          closedTilt: THREE.MathUtils.lerp(0.03, 0.22, Math.pow(t, 0.9)),
+          openTilt: THREE.MathUtils.lerp(0.14, 0.92, Math.pow(t, 1.05)),
+          scale: THREE.MathUtils.lerp(0.54, 1.06, Math.pow(t, 0.72)),
+          yOffset: THREE.MathUtils.lerp(0.044, -0.004, t),
+          zOffset: 0.024 + t * 0.088,
+          roll: Math.sin(i * 2.1) * 0.025,
         });
       }
 
@@ -300,32 +300,32 @@ export const Flower: React.FC<FlowerProps> = ({
     } else if (species === 'tulip') {
       // Smooth, silky cupped egg-goblet tulip petals
       outerGeo = createPetalGeometry({
-        length: 0.45,
-        width: 0.29,
-        cupDepth: 0.115,
-        archBelly: 0.11,
-        tipCurl: -0.045, // Smooth inward goblet lip!
+        length: 0.44,
+        width: 0.28,
+        cupDepth: 0.056,
+        archBelly: 0.052,
+        tipCurl: -0.024,
         ruffleAmp: 0,
-        tipPointiness: 0.5,
+        tipPointiness: 0.52,
         baseColor: '#E7D4A8',
         midColor: secondaryColor,
         tipColor: primaryColor,
-        throatShadow: 0.76,
+        throatShadow: 0.78,
         segmentsU: 14,
         segmentsV: 16,
       });
       innerGeo = createPetalGeometry({
-        length: 0.42,
-        width: 0.26,
-        cupDepth: 0.105,
-        archBelly: 0.1,
-        tipCurl: -0.052,
+        length: 0.41,
+        width: 0.25,
+        cupDepth: 0.05,
+        archBelly: 0.046,
+        tipCurl: -0.028,
         ruffleAmp: 0,
-        tipPointiness: 0.52,
+        tipPointiness: 0.54,
         baseColor: '#ECDCBA',
         midColor: primaryColor,
         tipColor: '#FFFDF8',
-        throatShadow: 0.8,
+        throatShadow: 0.82,
         segmentsU: 14,
         segmentsV: 16,
       });
@@ -333,24 +333,24 @@ export const Flower: React.FC<FlowerProps> = ({
         specs.push({
           angle: (i / 3) * Math.PI * 2,
           tier: 0,
-          closedTilt: -0.1,
-          openTilt: 0.18,
+          closedTilt: 0.04,
+          openTilt: 0.26,
           scale: 0.94,
           yOffset: 0.012,
-          zOffset: 0.018,
-          roll: (i - 1) * 0.02,
+          zOffset: 0.032,
+          roll: (i - 1) * 0.015,
         });
       }
       for (let i = 0; i < 3; i++) {
         specs.push({
           angle: ((i + 0.5) / 3) * Math.PI * 2,
           tier: 1,
-          closedTilt: -0.02,
-          openTilt: 0.34,
-          scale: 1.03,
+          closedTilt: 0.09,
+          openTilt: 0.44,
+          scale: 1.02,
           yOffset: 0,
-          zOffset: 0.038,
-          roll: (i - 1) * 0.03,
+          zOffset: 0.052,
+          roll: (i - 1) * 0.02,
         });
       }
       lGeo = createLeafGeometry({
@@ -363,38 +363,38 @@ export const Flower: React.FC<FlowerProps> = ({
         tipColor: '#8CA38A',
       });
     } else if (species === 'peony') {
-      // Voluptuous, pillowy, bowl-cupped luxury blush peony (ZERO flat pancakes!)
+      // Voluptuous, pillowy, bowl-cupped luxury blush peony (non-clipping concentric layers)
       outerGeo = createPetalGeometry({
-        length: 0.38,
-        width: 0.36,
-        cupDepth: 0.115,
-        archBelly: 0.095,
-        tipCurl: 0.038,
-        ruffleAmp: 0.011,
+        length: 0.37,
+        width: 0.34,
+        cupDepth: 0.052,
+        archBelly: 0.044,
+        tipCurl: 0.024,
+        ruffleAmp: 0.006,
         ruffleFreq: 1.8,
-        heartNotch: 0.02,
-        asymBias: 0.05,
-        tipPointiness: 0.42,
+        heartNotch: 0.018,
+        asymBias: 0.04,
+        tipPointiness: 0.44,
         baseColor: secondaryColor,
         midColor: primaryColor,
         tipColor: '#FCECF2',
-        throatShadow: 0.62,
+        throatShadow: 0.66,
         segmentsU: 16,
         segmentsV: 18,
       });
       innerGeo = createPetalGeometry({
-        length: 0.3,
-        width: 0.27,
-        cupDepth: 0.115,
-        archBelly: 0.09,
-        tipCurl: -0.018,
-        ruffleAmp: 0.01,
+        length: 0.29,
+        width: 0.25,
+        cupDepth: 0.045,
+        archBelly: 0.038,
+        tipCurl: -0.012,
+        ruffleAmp: 0.005,
         ruffleFreq: 1.8,
-        tipPointiness: 0.45,
+        tipPointiness: 0.48,
         baseColor: '#AD5373',
         midColor: secondaryColor,
         tipColor: primaryColor,
-        throatShadow: 0.58,
+        throatShadow: 0.62,
         segmentsU: 14,
         segmentsV: 16,
       });
@@ -406,12 +406,12 @@ export const Flower: React.FC<FlowerProps> = ({
         specs.push({
           angle: i * goldenAngle + 0.35,
           tier: t < 0.42 ? 0 : 1,
-          closedTilt: THREE.MathUtils.lerp(-0.2, 0.05, Math.pow(t, 0.88)),
-          openTilt: THREE.MathUtils.lerp(-0.08, 0.72, Math.pow(t, 1.05)),
-          scale: THREE.MathUtils.lerp(0.56, 1.08, Math.pow(t, 0.7)),
-          yOffset: THREE.MathUtils.lerp(0.052, 0.0, t),
-          zOffset: 0.012 + t * 0.074,
-          roll: Math.sin(i * 1.9) * 0.045,
+          closedTilt: THREE.MathUtils.lerp(0.03, 0.24, Math.pow(t, 0.88)),
+          openTilt: THREE.MathUtils.lerp(0.14, 0.86, Math.pow(t, 1.02)),
+          scale: THREE.MathUtils.lerp(0.56, 1.06, Math.pow(t, 0.7)),
+          yOffset: THREE.MathUtils.lerp(0.048, 0.0, t),
+          zOffset: 0.022 + t * 0.092,
+          roll: Math.sin(i * 1.9) * 0.032,
         });
       }
 
@@ -859,8 +859,7 @@ export const Flower: React.FC<FlowerProps> = ({
                     position={[0, 0, spec.zOffset]}
                     rotation={[spec.closedTilt, 0, spec.roll]}
                     scale={spec.scale}
-                    castShadow
-                    receiveShadow
+                    castShadow={spec.tier === 1}
                   />
                 </group>
               );

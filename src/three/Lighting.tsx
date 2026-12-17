@@ -2,10 +2,13 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { AtmosphereMode, ChapterId } from '../config/experience';
+import { SeasonId, TimeOfDayMode } from '../config/universe';
 
 interface LightingProps {
   chapter: ChapterId;
   atmosphere: AtmosphereMode;
+  season?: SeasonId;
+  timeMode?: TimeOfDayMode;
   endingTwilight?: number;
   shadows?: boolean;
   reducedMotion?: boolean;
@@ -104,6 +107,8 @@ function createCrescentMoonTexture(): THREE.CanvasTexture {
 export const Lighting: React.FC<LightingProps> = ({
   chapter,
   atmosphere,
+  season = 'spring',
+  timeMode = 'day',
   endingTwilight = 0,
   shadows = true,
   reducedMotion = false,
@@ -216,13 +221,63 @@ export const Lighting: React.FC<LightingProps> = ({
   }, [skyMat, sunbeamMat, moonTex, starsGeo, starsMat]);
 
   const targets = useMemo(() => {
-    const isEvening = atmosphere === 'evening';
+    const isEvening = atmosphere === 'evening' || timeMode === 'night';
+    const isSunsetMode = !isEvening && timeMode === 'sunset';
     const nightTop = new THREE.Color('#101924');
     const nightHor = new THREE.Color('#1E2C3C');
     const nightBot = new THREE.Color('#111A21');
     const nightFog = new THREE.Color('#1A2633');
 
-    // Global Evening Mode override (Easter Egg C)
+    // Seasonal gentle atmospheric tint (Spring blush, Summer sun, Autumn amber, Winter frost)
+    const seasonTint =
+      season === 'autumn'
+        ? new THREE.Color('#F0C89B')
+        : season === 'winter'
+          ? new THREE.Color('#DCE7F4')
+          : season === 'summer'
+            ? new THREE.Color('#FFF0C8')
+            : new THREE.Color('#FBE9EE');
+
+    const applySeasonAndSunset = <T extends {
+      top: THREE.Color;
+      horizon: THREE.Color;
+      bottom: THREE.Color;
+      fog: THREE.Color;
+      sunColor: THREE.Color;
+      sunStrength: number;
+      sunPos: THREE.Vector3;
+      dirColor: THREE.Color;
+      dirIntensity: number;
+      rimColor: THREE.Color;
+      rimIntensity: number;
+      hemiSky: THREE.Color;
+      hemiGround: THREE.Color;
+      hemiIntensity: number;
+      fillColor: THREE.Color;
+      fillIntensity: number;
+      beamOpacity: number;
+      nightFactor: number;
+    }>(base: T): T => {
+      if (isEvening) return base;
+      const out = {
+        ...base,
+        top: base.top.clone().lerp(seasonTint, 0.14),
+        horizon: base.horizon.clone().lerp(seasonTint, 0.1),
+        fog: base.fog.clone().lerp(seasonTint, 0.12),
+        dirColor: base.dirColor.clone().lerp(seasonTint, 0.18),
+      };
+      if (isSunsetMode) {
+        out.top.lerp(new THREE.Color('#D3A294'), 0.55);
+        out.horizon.lerp(new THREE.Color('#F3C49A'), 0.55);
+        out.fog.lerp(new THREE.Color('#E8BA94'), 0.5);
+        out.dirColor.lerp(new THREE.Color('#FFC68A'), 0.6);
+        out.sunColor = new THREE.Color('#FFC278');
+        out.sunStrength = Math.max(out.sunStrength, 1.05);
+      }
+      return out;
+    };
+
+    // Global Evening Mode override (Easter Egg C or Night TimeMode)
     if (isEvening) {
       return {
         top: nightTop,
@@ -250,7 +305,7 @@ export const Lighting: React.FC<LightingProps> = ({
     switch (chapter) {
       case 0:
         // Ch 01: Crisp Morning Conservatory Macro Light (soft pearl ivory & pale sage mist)
-        return {
+        return applySeasonAndSunset({
           top: new THREE.Color('#E9E4DC'),
           horizon: new THREE.Color('#F8F2E8'),
           bottom: new THREE.Color('#D2DACD'),
@@ -269,11 +324,11 @@ export const Lighting: React.FC<LightingProps> = ({
           fillIntensity: 0.42,
           beamOpacity: 0.16,
           nightFactor: 0,
-        };
+        });
 
       case 1:
         // Ch 02: Airy Sunlit Secret Garden (soft cool sage-blue morning sky over sunlit meadow)
-        return {
+        return applySeasonAndSunset({
           top: new THREE.Color('#D5E0DA'),
           horizon: new THREE.Color('#F2EEE4'),
           bottom: new THREE.Color('#B9C8B4'),
@@ -292,11 +347,11 @@ export const Lighting: React.FC<LightingProps> = ({
           fillIntensity: 0.36,
           beamOpacity: 0.14,
           nightFactor: 0,
-        };
+        });
 
       case 2:
         // Ch 03: Intimate Botanical Glade Clearing (warm dappled champagne-sage shade)
-        return {
+        return applySeasonAndSunset({
           top: new THREE.Color('#DFE2D8'),
           horizon: new THREE.Color('#F4EFE4'),
           bottom: new THREE.Color('#C1CEB9'),
@@ -315,11 +370,11 @@ export const Lighting: React.FC<LightingProps> = ({
           fillIntensity: 0.38,
           beamOpacity: 0.1,
           nightFactor: 0,
-        };
+        });
 
       case 3:
         // Ch 04: Couture Parisian Floral Studio (refined gallery alabaster & warm stone contrast)
-        return {
+        return applySeasonAndSunset({
           top: new THREE.Color('#DED5CB'),
           horizon: new THREE.Color('#F3ECE2'),
           bottom: new THREE.Color('#CFC4B7'),
@@ -338,7 +393,7 @@ export const Lighting: React.FC<LightingProps> = ({
           fillIntensity: 0.44,
           beamOpacity: 0.05,
           nightFactor: 0,
-        };
+        });
 
       case 4:
         // Ch 05: Atmospheric Botanical Gallery for Floral ATENA Sculpture
@@ -366,7 +421,7 @@ export const Lighting: React.FC<LightingProps> = ({
 
       case 5:
         // Ch 06: Warm Sunlit Stationery Desk (rich travertine & linen editorial shadows)
-        return {
+        return applySeasonAndSunset({
           top: new THREE.Color('#E3DAD0'),
           horizon: new THREE.Color('#F4EDE3'),
           bottom: new THREE.Color('#D2C7B9'),
@@ -385,7 +440,7 @@ export const Lighting: React.FC<LightingProps> = ({
           fillIntensity: 0.36,
           beamOpacity: 0.09,
           nightFactor: 0,
-        };
+        });
 
       case 6:
       default: {
@@ -418,7 +473,7 @@ export const Lighting: React.FC<LightingProps> = ({
         };
       }
     }
-  }, [chapter, atmosphere, endingTwilight]);
+  }, [chapter, atmosphere, season, timeMode, endingTwilight]);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);

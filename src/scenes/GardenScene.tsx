@@ -17,6 +17,8 @@ interface GardenSceneProps {
   onLadybugFound: () => void;
   onHiddenFlowerFound: (worldPos: THREE.Vector3) => void;
   onAmbientFlowerTap?: (worldPos: THREE.Vector3, color: string) => void;
+  onGoldenKeyFound?: () => void;
+  goldenKeyFound?: boolean;
   ladybugFound: boolean;
   hiddenFlowerFound: boolean;
   reducedMotion: boolean;
@@ -164,11 +166,14 @@ export const GardenScene: React.FC<GardenSceneProps> = ({
   onLadybugFound,
   onHiddenFlowerFound,
   onAmbientFlowerTap,
+  onGoldenKeyFound,
+  goldenKeyFound = false,
   ladybugFound,
   hiddenFlowerFound,
   reducedMotion,
 }) => {
   const groupRef = useRef<THREE.Group>(null);
+  const keyRef = useRef<THREE.Group>(null);
   const visScale = useRef(active ? 1 : 0);
   const [hiddenHover, setHiddenHover] = useState(false);
 
@@ -197,7 +202,7 @@ export const GardenScene: React.FC<GardenSceneProps> = ({
     };
   }, [terrainGeo, terrainMat, hedgeMat]);
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const target = active ? 1 : 0;
     visScale.current = THREE.MathUtils.lerp(visScale.current, target, 1 - Math.exp(-dt * 6.8));
@@ -205,6 +210,10 @@ export const GardenScene: React.FC<GardenSceneProps> = ({
       const show = visScale.current > 0.03;
       groupRef.current.visible = show;
       if (show) groupRef.current.scale.setScalar(visScale.current);
+    }
+    if (keyRef.current && !goldenKeyFound && !reducedMotion) {
+      keyRef.current.rotation.y = state.clock.elapsedTime * 1.1;
+      keyRef.current.position.y = -0.58 + Math.sin(state.clock.elapsedTime * 2.1) * 0.04;
     }
   });
 
@@ -259,6 +268,43 @@ export const GardenScene: React.FC<GardenSceneProps> = ({
         onTap={onLadybugFound}
         reducedMotion={reducedMotion}
       />
+
+      {/* Hidden Golden Key #1 glinting softly along the limestone stepping-stone border */}
+      {!goldenKeyFound && (
+        <group
+          ref={keyRef}
+          position={[-0.44, -0.58, 0.72]}
+          rotation={[0.15, 0.4, -0.25]}
+          onClick={(e) => {
+            e.stopPropagation();
+            onGoldenKeyFound?.();
+          }}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            document.body.style.cursor = 'pointer';
+          }}
+          onPointerOut={() => {
+            document.body.style.cursor = 'auto';
+          }}
+        >
+          <mesh>
+            <sphereGeometry args={[0.26, 8, 8]} />
+            <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+          </mesh>
+          <mesh position={[0, 0.08, 0]}>
+            <torusGeometry args={[0.042, 0.011, 8, 18]} />
+            <meshStandardMaterial color="#E6CF9E" emissive="#CFA860" emissiveIntensity={0.45} metalness={0.65} roughness={0.28} />
+          </mesh>
+          <mesh position={[0, -0.02, 0]}>
+            <cylinderGeometry args={[0.009, 0.009, 0.14, 6]} />
+            <meshStandardMaterial color="#E6CF9E" emissive="#CFA860" emissiveIntensity={0.45} metalness={0.65} roughness={0.28} />
+          </mesh>
+          <mesh position={[0.022, -0.075, 0]}>
+            <boxGeometry args={[0.038, 0.018, 0.01]} />
+            <meshStandardMaterial color="#E6CF9E" emissive="#CFA860" emissiveIntensity={0.45} metalness={0.65} roughness={0.28} />
+          </mesh>
+        </group>
+      )}
 
       {/* Easter Egg D: Hidden shy golden-champagne rose */}
       <group position={[-2.25, -0.88, -0.32]}>

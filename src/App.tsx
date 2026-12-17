@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
@@ -6,6 +6,8 @@ import {
   ChapterId,
   EXPERIENCE_CONFIG,
 } from './config/experience';
+import { REALMS } from './config/universe';
+import { useUniverse } from './state/useUniverseStore';
 import { useAdaptiveQuality } from './hooks/useAdaptiveQuality';
 import { useReducedMotion } from './hooks/useReducedMotion';
 import { useAudio } from './hooks/useAudio';
@@ -33,6 +35,25 @@ import { ExperienceUI } from './components/ExperienceUI';
 import { Letter } from './components/Letter';
 import { PostcardModal } from './components/PostcardModal';
 import { FallbackGarden } from './components/FallbackGarden';
+import { CinematicIntro } from './universe/CinematicIntro';
+import { SeasonalOverlay } from './universe/SeasonalOverlay';
+import { UniverseHUD } from './universe/UniverseHUD';
+import { WorldMapModal } from './universe/WorldMapModal';
+import { MoodModal } from './universe/MoodModal';
+import { DailyGiftModal } from './universe/DailyGiftModal';
+import { MusicBoxModal } from './universe/MusicBoxModal';
+import { CollectionModal } from './universe/CollectionModal';
+
+// Lazy-loaded magical realms for crisp initial load & code splitting
+const FlowerShopRealm = lazy(() => import('./realms/FlowerShopRealm'));
+const LetterHouseRealm = lazy(() => import('./realms/LetterHouseRealm'));
+const MagicGreenhouseRealm = lazy(() => import('./realms/MagicGreenhouseRealm'));
+const AtenaSkyRealm = lazy(() => import('./realms/AtenaSkyRealm'));
+const WishingFountainRealm = lazy(() => import('./realms/WishingFountainRealm'));
+const MemoryTreeRealm = lazy(() => import('./realms/MemoryTreeRealm'));
+const PetHouseRealm = lazy(() => import('./realms/PetHouseRealm'));
+const MoonLakeGamesRealm = lazy(() => import('./realms/MoonLakeGamesRealm'));
+const SecretRoomRealm = lazy(() => import('./realms/SecretRoomRealm'));
 
 function checkWebGLSupport(): boolean {
   try {
@@ -47,6 +68,13 @@ function checkWebGLSupport(): boolean {
 }
 
 export const App: React.FC = () => {
+  const {
+    state: universe,
+    completeIntro,
+    setTimeMode,
+    collectKey,
+  } = useUniverse();
+
   const quality = useAdaptiveQuality();
   const reducedMotion = useReducedMotion();
   const audio = useAudio();
@@ -55,12 +83,19 @@ export const App: React.FC = () => {
   const [sceneReady, setSceneReady] = useState(false);
   const [tabHidden, setTabHidden] = useState(false);
 
+  // Global Universe Modal States
+  const [mapOpen, setMapOpen] = useState(false);
+  const [moodOpen, setMoodOpen] = useState(false);
+  const [giftOpen, setGiftOpen] = useState(false);
+  const [musicOpen, setMusicOpen] = useState(false);
+  const [collectionOpen, setCollectionOpen] = useState(false);
+
+  // Main Garden 7-Chapter 3D States (Preserved 100%)
   const [chapter, setChapter] = useState<ChapterId>(0);
   const [transitionKey, setTransitionKey] = useState(0);
   const [atmosphere, setAtmosphere] = useState<AtmosphereMode>('day');
   const [endingTwilight, setEndingTwilight] = useState(0);
 
-  // Interactive chapter states
   const [budOpening, setBudOpening] = useState(false);
   const [openedBlooms, setOpenedBlooms] = useState<Record<string, boolean>>({});
   const [lastOpenedWish, setLastOpenedWish] = useState<string | null>(null);
@@ -89,6 +124,15 @@ export const App: React.FC = () => {
   });
   const wheelLockRef = useRef<number>(0);
 
+  const isMainGarden = universe.activeRealm === 'main-garden';
+  const anyGlobalModalOpen =
+    mapOpen || moodOpen || giftOpen || musicOpen || collectionOpen || !universe.introSeen;
+
+  // Keep atmosphere synced gently when user chooses Night/Day in Universe HUD
+  useEffect(() => {
+    setAtmosphere(universe.timeMode === 'night' ? 'evening' : 'day');
+  }, [universe.timeMode]);
+
   useEffect(() => {
     const onVisibility = () => setTabHidden(document.hidden);
     document.addEventListener('visibilitychange', onVisibility);
@@ -96,13 +140,22 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setSceneReady(true), 800);
+    const timer = window.setTimeout(() => setSceneReady(true), 750);
     return () => window.clearTimeout(timer);
   }, []);
 
+  // Suggest matching ambient soundscape when switching realms (only switches track choice; never autoplays!)
+  useEffect(() => {
+    const realmMeta = REALMS.find((r) => r.id === universe.activeRealm);
+    if (realmMeta) {
+      audio.setTrack(realmMeta.defaultTrack);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [universe.activeRealm]);
+
   // Graceful Golden Hour -> Starry Twilight evolution in Chapter 07
   useEffect(() => {
-    if (chapter !== 6) {
+    if (!isMainGarden || chapter !== 6) {
       setEndingTwilight(0);
       return;
     }
@@ -115,13 +168,12 @@ export const App: React.FC = () => {
     const duration = 11500;
     const tick = (now: number) => {
       const p = Math.min(1, (now - start) / duration);
-      // Smooth ease into twilight starry glow while keeping blooms visible
       setEndingTwilight(p * p * (3 - 2 * p) * 0.92);
       if (p < 1) raf = window.requestAnimationFrame(tick);
     };
     raf = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(raf);
-  }, [chapter, reducedMotion]);
+  }, [chapter, isMainGarden, reducedMotion]);
 
   const showWhisper = useCallback((message: string) => {
     setEasterWhisper(message);
@@ -256,7 +308,7 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (letterModalOpen || postcardModalOpen) return;
+      if (!isMainGarden || letterModalOpen || postcardModalOpen || anyGlobalModalOpen) return;
       if (e.key === 'ArrowDown' || e.key === 'PageDown') {
         setChapter((c) => (c < 6 ? ((c + 1) as ChapterId) : c));
         setTransitionKey((k) => k + 1);
@@ -267,11 +319,11 @@ export const App: React.FC = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [letterModalOpen, postcardModalOpen]);
+  }, [isMainGarden, letterModalOpen, postcardModalOpen, anyGlobalModalOpen]);
 
   const handleWheel = useCallback(
     (e: React.WheelEvent) => {
-      if (letterModalOpen || postcardModalOpen) return;
+      if (!isMainGarden || letterModalOpen || postcardModalOpen || anyGlobalModalOpen) return;
 
       if (chapter === 3 && Math.abs(e.deltaY) > 4) {
         setBouquetZoom((z) => THREE.MathUtils.clamp(z + e.deltaY * 0.0022, -1.1, 1.2));
@@ -290,21 +342,30 @@ export const App: React.FC = () => {
         goToChapter((chapter - 1) as ChapterId);
       }
     },
-    [chapter, letterModalOpen, postcardModalOpen, budOpening, handleStartJourney, goToChapter]
+    [
+      isMainGarden,
+      chapter,
+      letterModalOpen,
+      postcardModalOpen,
+      anyGlobalModalOpen,
+      budOpening,
+      handleStartJourney,
+      goToChapter,
+    ]
   );
 
   const handleStagePointerDown = useCallback(
     (e: React.PointerEvent) => {
-      if (chapter !== 3) return;
+      if (!isMainGarden || chapter !== 3) return;
       dragRef.current = { active: true, x: e.clientX, y: e.clientY, lastSwish: Date.now() };
       setIsDraggingBouquet(true);
     },
-    [chapter]
+    [isMainGarden, chapter]
   );
 
   const handleStagePointerMove = useCallback(
     (e: React.PointerEvent) => {
-      if (chapter !== 3 || !dragRef.current.active) return;
+      if (!isMainGarden || chapter !== 3 || !dragRef.current.active) return;
       const dx = e.clientX - dragRef.current.x;
       const dy = e.clientY - dragRef.current.y;
       dragRef.current.x = e.clientX;
@@ -318,7 +379,7 @@ export const App: React.FC = () => {
         audio.playRibbonSwish();
       }
     },
-    [chapter, audio]
+    [isMainGarden, chapter, audio]
   );
 
   const handleStagePointerUp = useCallback(() => {
@@ -327,207 +388,333 @@ export const App: React.FC = () => {
     setIsDraggingBouquet(false);
   }, []);
 
-  // Automatically switch UI ink to luminous ivory-gold on deep botanical Chapter 05 gallery & Chapter 07 twilight
   const uiTheme: AtmosphereMode =
-    atmosphere === 'evening' || chapter === 4 || (chapter === 6 && endingTwilight > 0.36)
+    atmosphere === 'evening' ||
+    universe.timeMode === 'night' ||
+    (isMainGarden && (chapter === 4 || (chapter === 6 && endingTwilight > 0.36)))
       ? 'evening'
       : 'day';
 
-  if (!webglAvailable) {
+  const renderActiveRealm = () => {
+    if (isMainGarden) {
+      if (!webglAvailable) {
+        return (
+          <FallbackGarden
+            chapter={chapter}
+            setChapter={goToChapter}
+            atmosphere={atmosphere}
+            onToggleAtmosphere={() => {
+              const next = atmosphere === 'day' ? 'evening' : 'day';
+              setAtmosphere(next);
+              setTimeMode(next === 'evening' ? 'night' : 'day');
+            }}
+            audioEnabled={audio.enabled}
+            onToggleAudio={audio.toggle}
+            onReplay={handleReplay}
+          />
+        );
+      }
+
+      return (
+        <div
+          className={`garden-app theme-${uiTheme} season-${universe.season}`}
+          onWheel={handleWheel}
+        >
+          <LoadingScreen visible={!sceneReady} />
+
+          <div
+            className={`canvas-stage ${chapter === 3 ? 'is-draggable' : ''} ${isDraggingBouquet ? 'is-dragging' : ''}`}
+            onPointerDown={handleStagePointerDown}
+            onPointerMove={handleStagePointerMove}
+            onPointerUp={handleStagePointerUp}
+            onPointerCancel={handleStagePointerUp}
+            onPointerLeave={handleStagePointerUp}
+          >
+            <Canvas
+              shadows={quality.shadows}
+              dpr={quality.dpr}
+              frameloop={tabHidden || !universe.introSeen ? 'never' : 'always'}
+              camera={{ position: [0, 0.88, 4.15], fov: 36, near: 0.1, far: 95 }}
+              gl={{
+                antialias: quality.antialias,
+                powerPreference: 'high-performance',
+                toneMapping: THREE.ACESFilmicToneMapping,
+                toneMappingExposure: 0.96,
+              }}
+              onCreated={({ gl }) => {
+                setSceneReady(true);
+                gl.domElement.addEventListener(
+                  'webglcontextlost',
+                  (ev) => {
+                    ev.preventDefault();
+                    setWebglAvailable(false);
+                  },
+                  false
+                );
+              }}
+            >
+              <Lighting
+                chapter={chapter}
+                atmosphere={atmosphere}
+                season={universe.season}
+                timeMode={universe.timeMode}
+                endingTwilight={endingTwilight}
+                shadows={quality.shadows}
+                reducedMotion={reducedMotion}
+              />
+
+              <CameraController
+                chapter={chapter}
+                bouquetZoom={bouquetZoom}
+                reducedMotion={reducedMotion}
+                isMobile={quality.isMobile}
+                aspect={quality.aspect}
+              />
+
+              <PollenParticles
+                count={quality.pollenCount}
+                color={uiTheme === 'evening' ? '#F3DC9F' : chapter === 6 ? '#FFE2A8' : '#EED9B4'}
+                goldenGlow={chapter === 6 || uiTheme === 'evening'}
+                reducedMotion={reducedMotion}
+              />
+              <PointerSparkleTrail reducedMotion={reducedMotion} />
+              <TransitionPetalVeil transitionKey={transitionKey} reducedMotion={reducedMotion} />
+              <FallingPetals
+                count={quality.petalCount}
+                onPetalTap={handlePetalTap}
+                reducedMotion={reducedMotion}
+              />
+              <FloralBursts bursts={bursts} />
+
+              <IntroScene
+                active={chapter === 0}
+                budOpening={budOpening}
+                onBudClick={handleStartJourney}
+                reducedMotion={reducedMotion}
+              />
+
+              <GardenScene
+                active={chapter === 1}
+                grassCount={quality.grassCount}
+                onLadybugFound={handleLadybugFound}
+                onHiddenFlowerFound={handleHiddenFlowerFound}
+                onAmbientFlowerTap={handleLocalizedFlowerTouch}
+                onGoldenKeyFound={() => {
+                  audio.playSparkle();
+                  collectKey('key-main-garden');
+                }}
+                goldenKeyFound={universe.collectedKeys.includes('key-main-garden')}
+                ladybugFound={ladybugFound}
+                hiddenFlowerFound={hiddenFlowerFound}
+                reducedMotion={reducedMotion}
+              />
+
+              <BloomScene
+                active={chapter === 2}
+                openedBlooms={openedBlooms}
+                onBloomTap={handleBloomTap}
+                atmosphere={uiTheme}
+                reducedMotion={reducedMotion}
+              />
+
+              <BouquetScene
+                active={chapter === 3}
+                userRotationY={bouquetRotY}
+                userTiltX={bouquetTiltX}
+                onFlowerTouch={handleLocalizedFlowerTouch}
+                reducedMotion={reducedMotion}
+              />
+
+              <ButterflyScene
+                active={chapter === 4}
+                magicTriggerCount={butterflyCount}
+                onButterflyTap={handleButterflyMagic}
+                reducedMotion={reducedMotion}
+              />
+
+              <Envelope3D
+                active={chapter === 5}
+                opened={envelopeOpened}
+                onEnvelopeTap={handleOpenEnvelope}
+                reducedMotion={reducedMotion}
+              />
+
+              <EndingScene
+                active={chapter === 6}
+                endingTwilight={endingTwilight}
+                grassCount={quality.grassCount}
+                reducedMotion={reducedMotion}
+              />
+            </Canvas>
+          </div>
+
+          <div className="film-grain-overlay" aria-hidden="true" />
+          <div className="vignette-overlay" aria-hidden="true" />
+
+          <AudioToggle
+            audioEnabled={audio.enabled}
+            onToggleAudio={audio.toggle}
+            atmosphere={atmosphere}
+            onToggleAtmosphere={() => {
+              const next = atmosphere === 'day' ? 'evening' : 'day';
+              setAtmosphere(next);
+              setTimeMode(next === 'evening' ? 'night' : 'day');
+            }}
+          />
+
+          <ChapterNavigation currentChapter={chapter} onSelectChapter={goToChapter} />
+
+          <ExperienceUI
+            chapter={chapter}
+            atmosphere={uiTheme}
+            budOpening={budOpening}
+            openedBlooms={openedBlooms}
+            lastOpenedWish={lastOpenedWish}
+            butterflyTriggered={butterflyCount > 0}
+            envelopeOpened={envelopeOpened}
+            easterWhisper={easterWhisper}
+            onDismissWhisper={() => setEasterWhisper(null)}
+            onStartJourney={handleStartJourney}
+            onNextChapter={() => {
+              if (chapter < 6) goToChapter((chapter + 1) as ChapterId);
+            }}
+            onBloomTriggerById={handleBloomTriggerById}
+            onZoomIn={() => setBouquetZoom((z) => THREE.MathUtils.clamp(z - 0.35, -1.1, 1.2))}
+            onZoomOut={() => setBouquetZoom((z) => THREE.MathUtils.clamp(z + 0.35, -1.1, 1.2))}
+            onButterflyMagic={handleButterflyMagic}
+            onOpenEnvelope={handleOpenEnvelope}
+            onDownloadPostcard={() => {
+              audio.playSparkle();
+              setPostcardModalOpen(true);
+            }}
+            onReplay={handleReplay}
+          />
+
+          <Letter
+            open={letterModalOpen}
+            onClose={() => setLetterModalOpen(false)}
+            onContinue={() => goToChapter(6)}
+          />
+
+          <PostcardModal
+            open={postcardModalOpen}
+            onClose={() => setPostcardModalOpen(false)}
+            onDownloaded={() => audio.playSparkle()}
+          />
+        </div>
+      );
+    }
+
     return (
-      <FallbackGarden
-        chapter={chapter}
-        setChapter={goToChapter}
-        atmosphere={atmosphere}
-        onToggleAtmosphere={() => setAtmosphere((a) => (a === 'day' ? 'evening' : 'day'))}
-        audioEnabled={audio.enabled}
-        onToggleAudio={audio.toggle}
-        onReplay={handleReplay}
-      />
+      <Suspense
+        fallback={
+          <div className="realm-loading-veil" dir="rtl">
+            <span>در حال ورود به بخش باغ...</span>
+          </div>
+        }
+      >
+        {universe.activeRealm === 'flower-shop' && (
+          <FlowerShopRealm
+            onFlowerAddSound={(idx) => audio.playBloomChime(idx)}
+            onSparkleSound={() => audio.playSparkle()}
+          />
+        )}
+        {universe.activeRealm === 'letter-house' && (
+          <LetterHouseRealm onPaperOpenSound={() => audio.playPaperOpen()} />
+        )}
+        {universe.activeRealm === 'magic-greenhouse' && (
+          <MagicGreenhouseRealm
+            onWaterSound={() => audio.playWaterDrop()}
+            onBloomSound={(idx) => audio.playBloomChime(idx)}
+          />
+        )}
+        {universe.activeRealm === 'atena-sky' && (
+          <AtenaSkyRealm
+            onSparkleSound={() => audio.playSparkle()}
+            reducedMotion={reducedMotion}
+          />
+        )}
+        {universe.activeRealm === 'wishing-fountain' && (
+          <WishingFountainRealm
+            onSparkleSound={() => audio.playSparkle()}
+            reducedMotion={reducedMotion}
+          />
+        )}
+        {universe.activeRealm === 'memory-tree' && (
+          <MemoryTreeRealm onSparkleSound={() => audio.playSparkle()} />
+        )}
+        {universe.activeRealm === 'pet-house' && (
+          <PetHouseRealm onSparkleSound={() => audio.playSparkle()} />
+        )}
+        {universe.activeRealm === 'moon-lake' && (
+          <MoonLakeGamesRealm
+            onSparkleSound={() => audio.playSparkle()}
+            onChimeSound={(idx) => audio.playBloomChime(idx)}
+          />
+        )}
+        {universe.activeRealm === 'secret-room' && (
+          <SecretRoomRealm reducedMotion={reducedMotion} />
+        )}
+      </Suspense>
     );
-  }
+  };
 
   return (
     <div
-      className={`garden-app theme-${uiTheme}`}
-      onWheel={handleWheel}
+      className={`universe-root season-${universe.season} time-${universe.timeMode} ${universe.mood ? `mood-${universe.mood}` : ''}`}
     >
-      <LoadingScreen visible={!sceneReady} />
+      {/* Persistent Seasonal & Mood Ambient Atmosphere */}
+      <SeasonalOverlay reducedMotion={reducedMotion} />
 
-      <div
-        className={`canvas-stage ${chapter === 3 ? 'is-draggable' : ''} ${isDraggingBouquet ? 'is-dragging' : ''}`}
-        onPointerDown={handleStagePointerDown}
-        onPointerMove={handleStagePointerMove}
-        onPointerUp={handleStagePointerUp}
-        onPointerCancel={handleStagePointerUp}
-        onPointerLeave={handleStagePointerUp}
-      >
-        <Canvas
-          shadows={quality.shadows}
-          dpr={quality.dpr}
-          frameloop={tabHidden ? 'never' : 'always'}
-          camera={{ position: [0, 0.88, 4.15], fov: 36, near: 0.1, far: 95 }}
-          gl={{
-            antialias: quality.antialias,
-            powerPreference: 'high-performance',
-            toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 0.96,
+      {/* Active Realm (Main 3D Garden or any of the 9 Magical Locations) */}
+      {renderActiveRealm()}
+
+      {/* Persistent Minimal Luxury Universe Top Bar & Welcome Ribbon */}
+      {universe.introSeen && (
+        <UniverseHUD
+          audioPlaying={audio.enabled && !audio.muted}
+          onOpenMap={() => setMapOpen(true)}
+          onOpenGift={() => setGiftOpen(true)}
+          onOpenMusic={() => setMusicOpen(true)}
+          onOpenMood={() => setMoodOpen(true)}
+          onOpenCollection={() => setCollectionOpen(true)}
+        />
+      )}
+
+      {/* Full-Screen Cinematic Introduction (first visit or replay) */}
+      {!universe.introSeen && (
+        <CinematicIntro
+          onComplete={() => {
+            completeIntro();
+            audio.playSoftTransition();
           }}
-          onCreated={({ gl }) => {
-            setSceneReady(true);
-            gl.domElement.addEventListener(
-              'webglcontextlost',
-              (ev) => {
-                ev.preventDefault();
-                setWebglAvailable(false);
-              },
-              false
-            );
-          }}
-        >
-          <Lighting
-            chapter={chapter}
-            atmosphere={atmosphere}
-            endingTwilight={endingTwilight}
-            shadows={quality.shadows}
-            reducedMotion={reducedMotion}
-          />
+          reducedMotion={reducedMotion}
+        />
+      )}
 
-          <CameraController
-            chapter={chapter}
-            bouquetZoom={bouquetZoom}
-            reducedMotion={reducedMotion}
-            isMobile={quality.isMobile}
-            aspect={quality.aspect}
-          />
-
-          <PollenParticles
-            count={quality.pollenCount}
-            color={uiTheme === 'evening' ? '#F3DC9F' : chapter === 6 ? '#FFE2A8' : '#EED9B4'}
-            goldenGlow={chapter === 6 || uiTheme === 'evening'}
-            reducedMotion={reducedMotion}
-          />
-          <PointerSparkleTrail reducedMotion={reducedMotion} />
-          <TransitionPetalVeil transitionKey={transitionKey} reducedMotion={reducedMotion} />
-          <FallingPetals
-            count={quality.petalCount}
-            onPetalTap={handlePetalTap}
-            reducedMotion={reducedMotion}
-          />
-          <FloralBursts bursts={bursts} />
-
-          {/* Chapter 01 — A Quiet Beginning */}
-          <IntroScene
-            active={chapter === 0}
-            budOpening={budOpening}
-            onBudClick={handleStartJourney}
-            reducedMotion={reducedMotion}
-          />
-
-          {/* Chapter 02 — The Secret Garden */}
-          <GardenScene
-            active={chapter === 1}
-            grassCount={quality.grassCount}
-            onLadybugFound={handleLadybugFound}
-            onHiddenFlowerFound={handleHiddenFlowerFound}
-            onAmbientFlowerTap={handleLocalizedFlowerTouch}
-            ladybugFound={ladybugFound}
-            hiddenFlowerFound={hiddenFlowerFound}
-            reducedMotion={reducedMotion}
-          />
-
-          {/* Chapter 03 — Make Something Bloom */}
-          <BloomScene
-            active={chapter === 2}
-            openedBlooms={openedBlooms}
-            onBloomTap={handleBloomTap}
-            atmosphere={uiTheme}
-            reducedMotion={reducedMotion}
-          />
-
-          {/* Chapter 04 — A Bouquet Made for Atena */}
-          <BouquetScene
-            active={chapter === 3}
-            userRotationY={bouquetRotY}
-            userTiltX={bouquetTiltX}
-            onFlowerTouch={handleLocalizedFlowerTouch}
-            reducedMotion={reducedMotion}
-          />
-
-          {/* Chapter 05 — 3D Floral ATENA Name Sculpture */}
-          <ButterflyScene
-            active={chapter === 4}
-            magicTriggerCount={butterflyCount}
-            onButterflyTap={handleButterflyMagic}
-            reducedMotion={reducedMotion}
-          />
-
-          {/* Chapter 06 — A Letter in the Garden */}
-          <Envelope3D
-            active={chapter === 5}
-            opened={envelopeOpened}
-            onEnvelopeTap={handleOpenEnvelope}
-            reducedMotion={reducedMotion}
-          />
-
-          {/* Chapter 07 — Golden Hour to Starry Twilight Ending */}
-          <EndingScene
-            active={chapter === 6}
-            endingTwilight={endingTwilight}
-            grassCount={quality.grassCount}
-            reducedMotion={reducedMotion}
-          />
-        </Canvas>
-      </div>
-
-      <div className="film-grain-overlay" aria-hidden="true" />
-      <div className="vignette-overlay" aria-hidden="true" />
-
-      <AudioToggle
-        audioEnabled={audio.enabled}
-        onToggleAudio={audio.toggle}
-        atmosphere={atmosphere}
-        onToggleAtmosphere={() => setAtmosphere((a) => (a === 'day' ? 'evening' : 'day'))}
-      />
-
-      <ChapterNavigation currentChapter={chapter} onSelectChapter={goToChapter} />
-
-      <ExperienceUI
-        chapter={chapter}
-        atmosphere={uiTheme}
-        budOpening={budOpening}
-        openedBlooms={openedBlooms}
-        lastOpenedWish={lastOpenedWish}
-        butterflyTriggered={butterflyCount > 0}
-        envelopeOpened={envelopeOpened}
-        easterWhisper={easterWhisper}
-        onDismissWhisper={() => setEasterWhisper(null)}
-        onStartJourney={handleStartJourney}
-        onNextChapter={() => {
-          if (chapter < 6) goToChapter((chapter + 1) as ChapterId);
+      {/* Global Interactive Modals */}
+      <WorldMapModal open={mapOpen} onClose={() => setMapOpen(false)} />
+      <MoodModal
+        open={moodOpen}
+        onClose={() => setMoodOpen(false)}
+        onApplyMoodTrack={(tr) => {
+          audio.setTrack(tr);
+          audio.play();
         }}
-        onBloomTriggerById={handleBloomTriggerById}
-        onZoomIn={() => setBouquetZoom((z) => THREE.MathUtils.clamp(z - 0.35, -1.1, 1.2))}
-        onZoomOut={() => setBouquetZoom((z) => THREE.MathUtils.clamp(z + 0.35, -1.1, 1.2))}
-        onButterflyMagic={handleButterflyMagic}
-        onOpenEnvelope={handleOpenEnvelope}
-        onDownloadPostcard={() => {
-          audio.playSparkle();
-          setPostcardModalOpen(true);
-        }}
-        onReplay={handleReplay}
       />
-
-      <Letter
-        open={letterModalOpen}
-        onClose={() => setLetterModalOpen(false)}
-        onContinue={() => goToChapter(6)}
+      <DailyGiftModal
+        open={giftOpen}
+        onClose={() => setGiftOpen(false)}
+        onSparkle={() => audio.playSparkle()}
       />
-
-      <PostcardModal
-        open={postcardModalOpen}
-        onClose={() => setPostcardModalOpen(false)}
-        onDownloaded={() => audio.playSparkle()}
+      <MusicBoxModal
+        open={musicOpen}
+        onClose={() => setMusicOpen(false)}
+        audio={audio}
+      />
+      <CollectionModal
+        open={collectionOpen}
+        onClose={() => setCollectionOpen(false)}
       />
     </div>
   );

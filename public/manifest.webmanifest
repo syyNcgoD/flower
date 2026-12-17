@@ -1,0 +1,26 @@
+{
+  "name": "دنیایی فقط برای آتنا — Atena's Universe 2.0",
+  "short_name": "دنیای آتنا",
+  "description": "یک دنیای جادویی و آرام پر از گل، ستاره، نامه و خاطره، ساخته شده برای آتنا.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "dir": "rtl",
+  "lang": "fa",
+  "theme_color": "#FFF9F1",
+  "background_color": "#141A26",
+  "icons": [
+    {
+      "src": "/icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

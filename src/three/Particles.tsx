@@ -338,16 +338,18 @@ export const FallingPetals: React.FC<FallingPetalsProps> = ({
   const petalGeo = useMemo(
     () =>
       createPetalGeometry({
-        length: 0.135,
-        width: 0.095,
-        cupDepth: 0.022,
-        archBelly: 0.028,
-        tipCurl: 0.012,
-        baseColor: '#E9AEBF',
-        midColor: '#F3C7D5',
-        tipColor: '#FFF7F9',
-        segmentsU: 6,
-        segmentsV: 6,
+        length: 0.14,
+        width: 0.105,
+        cupDepth: 0.018,
+        archBelly: 0.016,
+        tipCurl: 0.014,
+        heartNotch: 0.018,
+        baseColor: '#E5A3B8',
+        midColor: '#F5CDD9',
+        tipColor: '#FFF9FB',
+        throatShadow: 0.88,
+        segmentsU: 10,
+        segmentsV: 10,
       }),
     []
   );
@@ -439,6 +441,7 @@ export const FallingPetals: React.FC<FallingPetalsProps> = ({
           </mesh>
           <mesh geometry={petalGeo}>
             <meshStandardMaterial
+              vertexColors
               color={p.color}
               roughness={0.5}
               metalness={0.01}
